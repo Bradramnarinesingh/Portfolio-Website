@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   INITIAL_SYNTHETIC_INVENTORY,
   SAMPLE_IMPORT_CSV,
@@ -15,6 +15,70 @@ import {
 } from "@/lib/inventory";
 
 const STORAGE_KEY = "brad1_portfolio_inventory_sandbox_v1";
+const DEFAULT_ITEMS: InventoryItem[] = [...INITIAL_SYNTHETIC_INVENTORY];
+
+const listeners = new Set<() => void>();
+let cachedRaw: string | null = null;
+let cachedParsed: InventoryItem[] = DEFAULT_ITEMS;
+
+function subscribeInventory(callback: () => void): () => void {
+  listeners.add(callback);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY) callback();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(callback);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getClientInventorySnapshot(): InventoryItem[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      cachedRaw = null;
+      cachedParsed = DEFAULT_ITEMS;
+      return DEFAULT_ITEMS;
+    }
+    if (raw === cachedRaw) {
+      return cachedParsed;
+    }
+    const parsed = JSON.parse(raw) as InventoryItem[];
+    if (Array.isArray(parsed)) {
+      cachedRaw = raw;
+      cachedParsed = parsed;
+      return cachedParsed;
+    }
+  } catch {
+    // Ignore malformed localStorage entries
+  }
+  return DEFAULT_ITEMS;
+}
+
+function getServerInventorySnapshot(): InventoryItem[] {
+  return DEFAULT_ITEMS;
+}
+
+function writeInventoryStore(nextItems: InventoryItem[] | null): void {
+  try {
+    if (nextItems === null) {
+      window.localStorage.removeItem(STORAGE_KEY);
+      cachedRaw = null;
+      cachedParsed = DEFAULT_ITEMS;
+    } else {
+      const serialized = JSON.stringify(nextItems);
+      window.localStorage.setItem(STORAGE_KEY, serialized);
+      cachedRaw = serialized;
+      cachedParsed = nextItems;
+    }
+  } catch {
+    cachedParsed = nextItems ?? DEFAULT_ITEMS;
+  }
+  for (const listener of listeners) {
+    listener();
+  }
+}
 
 interface FormState {
   sku: string;
@@ -41,8 +105,15 @@ const EMPTY_FORM: FormState = {
 };
 
 export function InventorySandbox() {
-  const [items, setItems] = useState<InventoryItem[]>([...INITIAL_SYNTHETIC_INVENTORY]);
-  const [hydrated, setHydrated] = useState(false);
+  const items = useSyncExternalStore(
+    subscribeInventory,
+    getClientInventorySnapshot,
+    getServerInventorySnapshot
+  );
+
+  const updateItems = (updater: (prev: InventoryItem[]) => InventoryItem[]) => {
+    writeInventoryStore(updater(items));
+  };
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -57,31 +128,6 @@ export function InventorySandbox() {
 
   const [csvInput, setCsvInput] = useState("");
   const [csvPreview, setCsvPreview] = useState<CsvImportRowResult[] | null>(null);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as InventoryItem[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setItems(parsed);
-        }
-      }
-    } catch {
-      // Ignore corrupt storage and retain synthetic defaults
-    } finally {
-      setHydrated(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // Storage quota or private mode; keep in-memory state
-    }
-  }, [items, hydrated]);
 
   const categories = useMemo(
     () => Array.from(new Set(items.map((item) => item.category))).sort(),
@@ -163,13 +209,13 @@ export function InventorySandbox() {
     }
 
     if (editingId) {
-      setItems((prev) =>
+      updateItems((prev) =>
         prev.map((item) => (item.id === editingId ? { ...candidate, id: editingId } : item))
       );
       setFeedback(`Updated ${candidate.sku}.`);
     } else {
       const nextId = `inv-${Date.now()}`;
-      setItems((prev) => [{ ...candidate, id: nextId }, ...prev]);
+      updateItems((prev) => [{ ...candidate, id: nextId }, ...prev]);
       setFeedback(`Added ${candidate.sku} to local sandbox catalog.`);
     }
 
@@ -179,7 +225,7 @@ export function InventorySandbox() {
   }
 
   function adjustQuantity(id: string, delta: number) {
-    setItems((prev) =>
+    updateItems((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, quantity: Math.max(0, item.quantity + delta) } : item
       )
@@ -187,7 +233,7 @@ export function InventorySandbox() {
   }
 
   function deleteProduct(id: string, sku: string) {
-    setItems((prev) => prev.filter((item) => item.id !== id));
+    updateItems((prev) => prev.filter((item) => item.id !== id));
     setFeedback(`Removed ${sku} from local sandbox.`);
   }
 
@@ -205,7 +251,7 @@ export function InventorySandbox() {
       ...row.item!,
       id: `csv-${Date.now()}-${idx}`,
     }));
-    setItems((prev) => [...newItems, ...prev]);
+    updateItems((prev) => [...newItems, ...prev]);
     setCsvInput("");
     setCsvPreview(null);
     setFeedback(`Imported ${newItems.length} validated product record(s) from CSV.`);
@@ -224,7 +270,7 @@ export function InventorySandbox() {
   }
 
   function handleResetDemo() {
-    setItems([...INITIAL_SYNTHETIC_INVENTORY]);
+    writeInventoryStore(null);
     setSearch("");
     setCategoryFilter("all");
     setSupplierFilter("all");
@@ -232,11 +278,6 @@ export function InventorySandbox() {
     setFormOpen(false);
     setCsvInput("");
     setCsvPreview(null);
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
-    }
     setFeedback("Reset sandbox catalog to synthetic defaults.");
   }
 
