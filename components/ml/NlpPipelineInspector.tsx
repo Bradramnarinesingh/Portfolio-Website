@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { SAMPLE_HEADLINES, cleanArticleText } from "@/lib/nlpPipeline";
+import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
 
 export function NlpPipelineInspector() {
   const [inputText, setInputText] = useState<string>(SAMPLE_HEADLINES[1].text);
@@ -53,8 +54,8 @@ export function NlpPipelineInspector() {
         />
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
+      <ResponsiveGrid id="nlp-metrics-grid" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
           <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
             Excessive Punct Ratio
           </p>
@@ -64,9 +65,9 @@ export function NlpPipelineInspector() {
           <p className="m-0 mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
             {output.excessivePunctCount} burst(s) / {output.totalPunctCount} mark(s)
           </p>
-        </div>
+        </ResponsiveItem>
 
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
+        <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
           <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
             Retained Tokens
           </p>
@@ -76,9 +77,9 @@ export function NlpPipelineInspector() {
           <p className="m-0 mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
             of {output.originalWordCount} words
           </p>
-        </div>
+        </ResponsiveItem>
 
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
+        <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
           <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
             Stopwords Filtered
           </p>
@@ -88,9 +89,9 @@ export function NlpPipelineInspector() {
           <p className="m-0 mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
             English stopword set
           </p>
-        </div>
+        </ResponsiveItem>
 
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
+        <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
           <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
             Feature Vector Size
           </p>
@@ -100,20 +101,20 @@ export function NlpPipelineInspector() {
           <p className="m-0 mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
             5,000 TF-IDF + 1 ratio
           </p>
-        </div>
-      </div>
+        </ResponsiveItem>
+      </ResponsiveGrid>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
+      <ResponsiveGrid id="nlp-output-grid" className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
           <p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Cleaned Output Passed to TfidfVectorizer
           </p>
           <p className="m-0 font-mono text-xs leading-relaxed text-[var(--text-primary)] break-words">
             {output.cleanedText || "— (empty after cleaning)"}
           </p>
-        </div>
+        </ResponsiveItem>
 
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
+        <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
           <p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Top Retained Terms
           </p>
@@ -128,8 +129,8 @@ export function NlpPipelineInspector() {
               ))}
             </div>
           )}
-        </div>
-      </div>
+        </ResponsiveItem>
+      </ResponsiveGrid>
     </section>
   );
 }

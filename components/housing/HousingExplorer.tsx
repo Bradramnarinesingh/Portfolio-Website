@@ -8,6 +8,7 @@ import {
   type HomeTypeKey,
   type HousingGeography,
 } from "@/lib/housing";
+import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
 
 const GEOGRAPHIES: HousingGeography[] = ["Peel", "Brampton", "Caledon", "Mississauga"];
 const HOME_TYPES: HomeTypeKey[] = ["totalAll", "detached", "semi", "townRow", "condoApt"];
@@ -97,8 +98,8 @@ export function HousingExplorer() {
       </div>
 
       {/* Controls */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
+      <ResponsiveGrid id="housing-controls" className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <ResponsiveItem>
           <p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Municipality
           </p>
@@ -115,9 +116,9 @@ export function HousingExplorer() {
               </button>
             ))}
           </div>
-        </div>
+        </ResponsiveItem>
 
-        <div>
+        <ResponsiveItem>
           <p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Property Category
           </p>
@@ -134,45 +135,45 @@ export function HousingExplorer() {
               </button>
             ))}
           </div>
-        </div>
-      </div>
+        </ResponsiveItem>
+      </ResponsiveGrid>
 
       {/* KPI summary */}
       {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
+        <ResponsiveGrid id="housing-kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
             <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
               First Recorded ({stats.first.year})
             </p>
             <p className="m-0 mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
               {formatCurrency(stats.first.value)}
             </p>
-          </div>
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
+          </ResponsiveItem>
+          <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
             <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
               Latest ({stats.last.year})
             </p>
             <p className="m-0 mt-1 font-mono text-lg font-semibold text-[var(--accent-strong)]">
               {formatCurrency(stats.last.value)}
             </p>
-          </div>
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
+          </ResponsiveItem>
+          <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
             <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
               Cumulative Change
             </p>
             <p className="m-0 mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
               +{stats.totalPct}%
             </p>
-          </div>
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
+          </ResponsiveItem>
+          <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
             <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
               Annualized CAGR
             </p>
             <p className="m-0 mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
               {stats.cagr}% / yr
             </p>
-          </div>
-        </div>
+          </ResponsiveItem>
+        </ResponsiveGrid>
       )}
 
       {missingYears.length > 0 && (

@@ -31,6 +31,15 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {
+        source: "/projects/toronto-collisions",
+        destination: "/projects/toronto-road-safety",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

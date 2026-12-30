@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { aboutCopy, siteConfig } from "@/content/portfolio";
+import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
 import {
   ArrowUpRightIcon,
   CheckIcon,
@@ -46,15 +47,15 @@ export function AboutContact() {
       {/* About section */}
       <section id="about" className="section" aria-labelledby="about-heading">
         <div className="container">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-4">
+          <ResponsiveGrid id="about-split" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <ResponsiveItem className="lg:col-span-4">
               <span className="section-kicker">About</span>
               <h2 id="about-heading" className="section-heading">
                 How I Approach Engineering
               </h2>
-            </div>
+            </ResponsiveItem>
 
-            <div className="lg:col-span-8 space-y-4">
+            <ResponsiveItem className="lg:col-span-8 space-y-4">
               <p className="m-0 text-lg leading-relaxed text-[var(--text-primary)] font-medium">
                 {aboutCopy.lead}
               </p>
@@ -78,8 +79,8 @@ export function AboutContact() {
                   ))}
                 </div>
               </div>
-            </div>
-          </div>
+            </ResponsiveItem>
+          </ResponsiveGrid>
         </div>
       </section>
 
@@ -87,8 +88,8 @@ export function AboutContact() {
       <section id="contact" className="section" aria-labelledby="contact-heading">
         <div className="container">
           <div className="panel p-6 sm:p-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-7 space-y-4">
+            <ResponsiveGrid id="contact-split" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <ResponsiveItem className="lg:col-span-7 space-y-4">
                 <span className="section-kicker">Contact</span>
                 <h2 id="contact-heading" className="section-heading">
                   Let&apos;s Talk About Engineering &amp; Data Roles
@@ -131,9 +132,9 @@ export function AboutContact() {
                     </span>
                   )}
                 </div>
-              </div>
+              </ResponsiveItem>
 
-              <div className="lg:col-span-5 flex flex-col gap-2.5">
+              <ResponsiveItem className="lg:col-span-5 flex flex-col gap-2.5">
                 <a
                   href={siteConfig.links.github}
                   target="_blank"
@@ -179,8 +180,8 @@ export function AboutContact() {
                   <span>Print-friendly web resume</span>
                   <span className="font-mono text-xs text-[var(--text-muted)]">/resume</span>
                 </Link>
-              </div>
-            </div>
+              </ResponsiveItem>
+            </ResponsiveGrid>
           </div>
         </div>
       </section>

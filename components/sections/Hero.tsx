@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { siteConfig } from "@/content/portfolio";
+import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
 import {
   ArrowRightIcon,
   DownloadIcon,
@@ -29,31 +30,33 @@ export function Hero() {
           </p>
 
           {/* Scannable academic & availability metadata */}
-          <dl className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 border-y border-[var(--border)] py-4">
-            <div>
-              <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                Education
-              </dt>
-              <dd className="m-0 mt-1 text-sm text-[var(--text-primary)]">
-                {siteConfig.university} · {siteConfig.expectedGraduation}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                Availability
-              </dt>
-              <dd className="m-0 mt-1 text-sm text-[var(--text-primary)]">
-                2027 New Graduate Opportunities
-              </dd>
-            </div>
-            <div>
-              <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                Location
-              </dt>
-              <dd className="m-0 mt-1 text-sm text-[var(--text-primary)]">
-                Greater Toronto Area, ON
-              </dd>
-            </div>
+          <dl className="mt-6 border-y border-[var(--border)] py-4">
+            <ResponsiveGrid id="hero-meta-grid" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <ResponsiveItem>
+                <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Education
+                </dt>
+                <dd className="m-0 mt-1 text-sm text-[var(--text-primary)]">
+                  {siteConfig.university} · {siteConfig.expectedGraduation}
+                </dd>
+              </ResponsiveItem>
+              <ResponsiveItem>
+                <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Availability
+                </dt>
+                <dd className="m-0 mt-1 text-sm text-[var(--text-primary)]">
+                  2027 New Graduate Opportunities
+                </dd>
+              </ResponsiveItem>
+              <ResponsiveItem>
+                <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Location
+                </dt>
+                <dd className="m-0 mt-1 text-sm text-[var(--text-primary)]">
+                  Greater Toronto Area, ON
+                </dd>
+              </ResponsiveItem>
+            </ResponsiveGrid>
           </dl>
 
           {/* Primary actions */}

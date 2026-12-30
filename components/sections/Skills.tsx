@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { skillCategories } from "@/content/portfolio";
+import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
 
 export function Skills() {
   return (
@@ -16,9 +17,15 @@ export function Skills() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <ResponsiveGrid
+          id="skills-grid"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+        >
           {skillCategories.map((category) => (
-            <div key={category.id} className="panel p-5 flex flex-col justify-between gap-4">
+            <ResponsiveItem
+              key={category.id}
+              className="panel p-5 flex flex-col justify-between gap-4"
+            >
               <div>
                 <h3 className="m-0 text-base font-semibold text-[var(--text-primary)]">
                   {category.title}
@@ -45,9 +52,9 @@ export function Skills() {
                   )
                 )}
               </div>
-            </div>
+            </ResponsiveItem>
           ))}
-        </div>
+        </ResponsiveGrid>
       </div>
     </section>
   );

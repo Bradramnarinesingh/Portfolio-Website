@@ -1,5 +1,5 @@
 export type ProjectSlug =
-  | "toronto-collisions"
+  | "toronto-road-safety"
   | "inventory-management"
   | "news-credibility-classifier"
   | "housing-price-prediction";
@@ -80,20 +80,20 @@ export const siteConfig = {
 
 export const featuredProjects: ProjectSummary[] = [
   {
-    slug: "toronto-collisions",
+    slug: "toronto-road-safety",
     index: "01",
-    title: "Toronto Pedestrian Collision Analytics",
-    subtitle: "Geospatial Data Engineering & Public Safety Analysis (2022–2025)",
+    title: "Toronto Road Safety Analytics",
+    subtitle: "Geospatial Data Engineering & Pedestrian Collision Analysis (2022–2025)",
     category: "Databases & Geospatial Analytics",
     featured: true,
     problemStatement:
       "Raw collision counts across Toronto's 158 neighbourhoods overstate risk in large, road-dense districts while obscuring exposure-adjusted hotspots. Decision-makers need reconciled spatial aggregations across multiple exposure denominators.",
     contribution:
-      "Analyzed 2022–2025 Toronto pedestrian collision records in PostgreSQL/PostGIS and QGIS, reconciling citywide versus neighbourhood-assigned totals and extending the group study into an independently engineered interactive web case study.",
+      "Collaborated with my University of Toronto GGR381 student project group on the PostgreSQL/PostGIS and QGIS pedestrian collision analysis, then independently built the dedicated database repository integration and interactive web analytics case study.",
     engineeringDecisions: [
       "Normalized raw injury counts against population, road-network length, and pedestrian-network exposure using projected metric coordinate transformations (ST_Transform) and GiST spatial indexing.",
       "Separated citywide totals (4,323 injury events) from neighbourhood-assigned records (4,086) and prevented combining overlapping severity populations or divergent query denominators (4,416 and 6,020).",
-      "Designed a static-first JSON/GeoJSON preprocessing architecture so the public portfolio never connects directly to an academic database.",
+      "Consumes validated static JSON, CSV, and GeoJSON exports from toronto-road-safety-analytics so the public portfolio never connects directly to an academic database.",
     ],
     challenges: [
       "Reconciling 237 unassigned citywide injury records occurring near neighbourhood boundaries or lacking valid polygon assignment.",
@@ -105,9 +105,10 @@ export const featuredProjects: ProjectSummary[] = [
       "Wexford/Maryvale ranked #1 by raw count (92) but dropped to #40 once normalized by road length.",
     ],
     stack: ["PostgreSQL", "PostGIS", "SQL", "QGIS", "Spatial Indexing", "Next.js", "TypeScript"],
-    caseStudyPath: "/projects/toronto-collisions",
+    caseStudyPath: "/projects/toronto-road-safety",
+    githubUrl: "https://github.com/Bradramnarinesingh/toronto-road-safety-analytics",
     liveDemoLabel: "Explore Interactive Analysis",
-    liveDemoHref: "/projects/toronto-collisions#dashboard",
+    liveDemoHref: "/projects/toronto-road-safety#dashboard",
   },
   {
     slug: "inventory-management",
@@ -274,7 +275,7 @@ export const skillCategories: SkillCategory[] = [
       { name: "Python", projectSlug: "news-credibility-classifier" },
       { name: "TypeScript", projectSlug: "inventory-management" },
       { name: "JavaScript", projectSlug: "inventory-management" },
-      { name: "SQL", projectSlug: "toronto-collisions" },
+      { name: "SQL", projectSlug: "toronto-road-safety" },
       { name: "Java" },
       { name: "HTML5 & CSS3" },
     ],
@@ -285,7 +286,7 @@ export const skillCategories: SkillCategory[] = [
     description: "Component architecture, responsive interfaces, and structured CRUD workflows.",
     items: [
       { name: "React", projectSlug: "inventory-management" },
-      { name: "Next.js", projectSlug: "toronto-collisions" },
+      { name: "Next.js", projectSlug: "toronto-road-safety" },
       { name: "REST APIs", projectSlug: "inventory-management" },
       { name: "CRUD Systems", projectSlug: "inventory-management" },
       { name: "Responsive & Accessible UI" },
@@ -297,10 +298,10 @@ export const skillCategories: SkillCategory[] = [
     title: "Databases & Data Engineering",
     description: "Relational schema design, spatial SQL, ETL cleaning, and reconciliation checks.",
     items: [
-      { name: "PostgreSQL", projectSlug: "toronto-collisions" },
-      { name: "PostGIS", projectSlug: "toronto-collisions" },
+      { name: "PostgreSQL", projectSlug: "toronto-road-safety" },
+      { name: "PostGIS", projectSlug: "toronto-road-safety" },
       { name: "Relational Modelling", projectSlug: "inventory-management" },
-      { name: "Spatial Indexing (GiST)", projectSlug: "toronto-collisions" },
+      { name: "Spatial Indexing (GiST)", projectSlug: "toronto-road-safety" },
       { name: "ETL & CSV Workflows", projectSlug: "inventory-management" },
       { name: "Data Validation & Cleaning", projectSlug: "housing-price-prediction" },
       { name: "Pandas", projectSlug: "housing-price-prediction" },
@@ -324,10 +325,10 @@ export const skillCategories: SkillCategory[] = [
     title: "Geospatial Computing",
     description: "Spatial joins, coordinate transformations, and denominator-normalized mapping.",
     items: [
-      { name: "PostGIS Spatial SQL", projectSlug: "toronto-collisions" },
-      { name: "QGIS", projectSlug: "toronto-collisions" },
-      { name: "Coordinate Transformations (SRID)", projectSlug: "toronto-collisions" },
-      { name: "Choropleth Mapping", projectSlug: "toronto-collisions" },
+      { name: "PostGIS Spatial SQL", projectSlug: "toronto-road-safety" },
+      { name: "QGIS", projectSlug: "toronto-road-safety" },
+      { name: "Coordinate Transformations (SRID)", projectSlug: "toronto-road-safety" },
+      { name: "Choropleth Mapping", projectSlug: "toronto-road-safety" },
     ],
   },
   {

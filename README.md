@@ -28,7 +28,7 @@ app/
   globals.css                          # Dark charcoal design tokens, contrast, focus, reduced-motion, print CSS
   resume/page.tsx                      # Print-friendly web resume + PDF download (phone-number-free)
   projects/
-    toronto-collisions/page.tsx        # Flagship geospatial SQL & denominator analysis case study
+    toronto-road-safety/page.tsx       # Flagship geospatial SQL, 158-neighbourhood choropleth & analytics
     inventory-management/page.tsx      # Interactive isolated client-side CRUD & CSV validation sandbox
     news-credibility-classifier/page.tsx # Verified TF-IDF + Keras MLP pipeline & preprocessing inspector
     housing-price-prediction/page.tsx  # Peel Region 2005–2022 data explorer & repository audit
@@ -39,27 +39,31 @@ app/
   not-found.tsx                        # Custom 404 route
   error.tsx                            # Client error boundary
 components/
-  Navigation.tsx                       # Sticky header, skip link, Escape-dismissible mobile drawer
+  MotionProvider.tsx                   # Reduced-motion-safe 190ms Framer Motion & matchMedia breakpoint provider
+  ResponsiveMotion.tsx                 # Fluid FLIP layout="position" grid wrappers (undistorted text reflow)
+  Navigation.tsx                       # Sticky header, skip link, animated mobile drawer & breakpoint auto-close
   Footer.tsx                           # Footer with discreet portfolio source code attribution
   CaseStudyShell.tsx                   # Shared case study header, provenance banner, CreativeWork JSON-LD
   ProjectPreviews.tsx                  # Data-driven visual previews for project cards
   sections/                            # Hero, Work, Experience, Skills, AboutContact
-  collisions/                          # CollisionDashboard, SqlWalkthrough
+  collisions/                          # CollisionDashboard, TorontoChoroplethMap, SqlWalkthrough
   inventory/                           # InventorySandbox (localStorage-isolated CRUD + CSV dry-run)
   ml/                                  # NlpPipelineInspector (deterministic mirror of fake_news.py)
   housing/                             # HousingExplorer (verified 72-row Peel Region dataset)
 content/
   portfolio.ts                         # Single source of truth for typed bio, projects, experience, skills
 lib/
-  collisions.ts                        # Verified 2022–2025 collision totals & reconciliation helpers
+  roadSafety.ts                        # Verified 2022–2025 collision totals, GeoJSON projection & choropleth logic
   inventory.ts                         # SKU/barcode validation, duplicate detection, safe CSV import/export
   nlpPipeline.ts                       # Deterministic clean_text() mirror
   housing.ts                           # Verified 72-row Peel Region CSV dataset & CAGR/projection helpers
+scripts/
+  sync-road-safety-data.mjs            # Ingests data/processed/{json,csv,geojson} from toronto-road-safety-analytics
 public/
   files/brad_ramnarinesingh_resume.pdf # Public 1-page PDF resume (phone number redacted)
 tests/
-  unit/                                # Unit tests for data reconciliation, inventory validation, NLP, housing
-  e2e/verify.mjs                       # Playwright E2E, header, responsive (320–2560px), and interaction checks
+  unit/                                # Unit tests for data reconciliation, GIS projection, inventory, NLP, housing
+  e2e/verify.mjs                       # Playwright E2E, redirect, continuous resize, orientation & header checks
 docs/
   IMPLEMENTATION_CHECKLIST.md          # Persistent milestone tracker, decisions, and manual approval gates
 ```

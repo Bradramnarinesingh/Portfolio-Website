@@ -3,9 +3,12 @@ export interface AnnualInjuryDatum {
   injuryEvents: number;
 }
 
+export type MetricKey = "raw" | "population" | "road_length" | "pedestrian_network";
+
 export interface DenominatorLens {
-  id: "raw" | "population" | "road_length" | "pedestrian_network";
+  id: MetricKey;
   label: string;
+  shortLabel: string;
   unit: string;
   formula: string;
   postgisOps: string[];
@@ -20,17 +23,49 @@ export interface ReconciliationRow {
   rule: string;
 }
 
-export interface NeighbourhoodMetric {
+export interface NeighbourhoodMetricRecord {
   id: string;
   name: string;
   rawInjuryCount: number;
+  fatalCount?: number | null;
   rawRank: number;
-  roadLengthRank: number | null;
+  population?: number | null;
   populationRatePer10k: number | null;
+  populationRank?: number | null;
+  roadLengthKm?: number | null;
   roadLengthRatePerKm: number | null;
+  roadLengthRank: number | null;
+  pedestrianNetworkKm?: number | null;
   pedestrianNetworkRatePerKm: number | null;
-  verifiedStatus: "verified" | "awaiting_ggr381_export";
+  pedestrianNetworkRank?: number | null;
+  verifiedStatus: "verified" | "synced_from_repo";
 }
+
+export interface GeoJsonGeometry {
+  type: "Polygon" | "MultiPolygon";
+  coordinates: number[][][] | number[][][][];
+}
+
+export interface GeoJsonFeature {
+  type: "Feature";
+  properties: Record<string, unknown>;
+  geometry: GeoJsonGeometry;
+}
+
+export interface GeoJsonFeatureCollection {
+  type: "FeatureCollection";
+  features: GeoJsonFeature[];
+}
+
+export interface RoadSafetyBundle {
+  sourceRepo: string;
+  syncedAt: string | null;
+  neighbourhoods: NeighbourhoodMetricRecord[];
+  geojson: GeoJsonFeatureCollection | null;
+}
+
+export const ROAD_SAFETY_REPO_URL =
+  "https://github.com/Bradramnarinesingh/toronto-road-safety-analytics";
 
 export const TORONTO_STUDY_CONSTANTS = {
   studyPeriod: "2022–2025",
@@ -112,6 +147,7 @@ export const DENOMINATOR_LENSES: readonly DenominatorLens[] = [
   {
     id: "raw",
     label: "Raw Injury Counts",
+    shortLabel: "Raw Count",
     unit: "events (2022–2025)",
     formula: "COUNT(DISTINCT event_id) WHERE ST_Covers(neighbourhood.geom, event.geom)",
     postgisOps: ["ST_Covers", "ST_Transform", "GiST Index"],
@@ -123,6 +159,7 @@ export const DENOMINATOR_LENSES: readonly DenominatorLens[] = [
   {
     id: "population",
     label: "Population-Adjusted Rate",
+    shortLabel: "Per 10k Pop.",
     unit: "events per 10,000 residents",
     formula: "(assigned_injury_events / census_population) * 10000",
     postgisOps: ["ST_Covers", "Relational Join (area_short_code)"],
@@ -134,6 +171,7 @@ export const DENOMINATOR_LENSES: readonly DenominatorLens[] = [
   {
     id: "road_length",
     label: "Road-Length-Adjusted Rate",
+    shortLabel: "Per Road km",
     unit: "events per km of roadway",
     formula: "assigned_injury_events / (SUM(ST_Length(ST_Intersection(road.geom, n.geom))) / 1000)",
     postgisOps: ["ST_Transform (metric SRID)", "ST_Intersects", "ST_Intersection", "ST_Length"],
@@ -145,6 +183,7 @@ export const DENOMINATOR_LENSES: readonly DenominatorLens[] = [
   {
     id: "pedestrian_network",
     label: "Pedestrian-Network-Adjusted Rate",
+    shortLabel: "Per Ped. km",
     unit: "events per km of pedestrian network",
     formula: "assigned_injury_events / (SUM(ST_Length(ST_Intersection(ped.geom, n.geom))) / 1000)",
     postgisOps: ["ST_Transform (metric SRID)", "ST_Intersection", "ST_Length", "ST_DWithin"],
@@ -155,21 +194,22 @@ export const DENOMINATOR_LENSES: readonly DenominatorLens[] = [
   },
 ];
 
-/**
- * Only verified anchor records are populated here until approved sanitized exports
- * from `GGR381 Group Project` are processed via `toronto-collision-analytics/scripts/preprocess.py`.
- * Per-neighbourhood metrics for the remaining 157 neighbourhoods are intentionally NOT fabricated.
- */
-export const VERIFIED_NEIGHBOURHOOD_ANCHORS: readonly NeighbourhoodMetric[] = [
+export const VERIFIED_NEIGHBOURHOOD_ANCHORS: readonly NeighbourhoodMetricRecord[] = [
   {
     id: "119",
     name: "Wexford/Maryvale",
     rawInjuryCount: 92,
+    fatalCount: null,
     rawRank: 1,
-    roadLengthRank: 40,
+    population: null,
     populationRatePer10k: null,
+    populationRank: null,
+    roadLengthKm: null,
     roadLengthRatePerKm: null,
+    roadLengthRank: 40,
+    pedestrianNetworkKm: null,
     pedestrianNetworkRatePerKm: null,
+    pedestrianNetworkRank: null,
     verifiedStatus: "verified",
   },
 ];
@@ -182,13 +222,13 @@ export const ARCHITECTURE_STAGES = [
   },
   {
     step: "02",
-    title: "Raw Ingestion & Schema Design",
-    detail: "Normalized PostgreSQL tables separating raw collision events, severity flags, neighbourhood lookup keys, and spatial geometry columns.",
+    title: "Dedicated Database Repository",
+    detail: "SQL schema, spatial ETL, and processed exports maintained in Bradramnarinesingh/toronto-road-safety-analytics under data/processed/{json,csv,geojson}.",
   },
   {
     step: "03",
     title: "SRID Transformation & GiST Indexing",
-    detail: "Reproject WGS84 (EPSG:4326) geometries into a metric projected CRS (e.g., NAD83 / MTM Zone 10, EPSG:2952) with GiST indexes for fast spatial predicates.",
+    detail: "Reproject WGS84 (EPSG:4326) geometries into a metric projected CRS (NAD83 / MTM Zone 10, EPSG:2952) with GiST indexes for fast spatial predicates.",
   },
   {
     step: "04",
@@ -202,7 +242,172 @@ export const ARCHITECTURE_STAGES = [
   },
   {
     step: "06",
-    title: "Sanitized Static JSON / GeoJSON",
-    detail: "Reproducible preprocessing script strips any credentials/PII and outputs static validated bundles consumed by the Next.js frontend with zero live DB exposure.",
+    title: "Sanitized Static Frontend Consumption",
+    detail: "Validated static JSON & GeoJSON bundles power the interactive Next.js choropleth, rankings, and comparisons with zero live academic database dependency.",
   },
 ] as const;
+
+export function getMetricValue(record: NeighbourhoodMetricRecord, metric: MetricKey): number | null {
+  switch (metric) {
+    case "raw":
+      return record.rawInjuryCount;
+    case "population":
+      return record.populationRatePer10k;
+    case "road_length":
+      return record.roadLengthRatePerKm;
+    case "pedestrian_network":
+      return record.pedestrianNetworkRatePerKm;
+  }
+}
+
+export const CHOROPLETH_RAMP = [
+  "#14232c",
+  "#1c3b49",
+  "#26596c",
+  "#347c94",
+  "#47a0ba",
+  "#68c8de",
+] as const;
+
+export interface ChoroplethBin {
+  color: string;
+  min: number;
+  max: number;
+}
+
+export function computeChoroplethBins(values: readonly number[], steps = CHOROPLETH_RAMP.length): ChoroplethBin[] {
+  const valid = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+  if (valid.length === 0) return [];
+  const min = valid[0];
+  const max = valid[valid.length - 1];
+  if (max <= min) {
+    return [{ color: CHOROPLETH_RAMP[Math.min(2, steps - 1)], min, max }];
+  }
+  const bins: ChoroplethBin[] = [];
+  for (let i = 0; i < steps; i += 1) {
+    const qStart = valid[Math.floor((i / steps) * (valid.length - 1))];
+    const qEnd = valid[Math.floor(((i + 1) / steps) * (valid.length - 1))];
+    bins.push({
+      color: CHOROPLETH_RAMP[i] ?? CHOROPLETH_RAMP[CHOROPLETH_RAMP.length - 1],
+      min: Number(qStart.toFixed(2)),
+      max: Number(qEnd.toFixed(2)),
+    });
+  }
+  return bins;
+}
+
+export function getChoroplethColor(value: number | null, bins: readonly ChoroplethBin[]): string {
+  if (value === null || !Number.isFinite(value) || bins.length === 0) {
+    return "#161b23";
+  }
+  for (let i = 0; i < bins.length; i += 1) {
+    if (value <= bins[i].max || i === bins.length - 1) {
+      return bins[i].color;
+    }
+  }
+  return bins[bins.length - 1].color;
+}
+
+export interface ProjectedFeaturePath {
+  id: string;
+  name: string;
+  d: string;
+}
+
+function collectCoords(geometry: GeoJsonGeometry): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  if (geometry.type === "Polygon") {
+    const rings = geometry.coordinates as number[][][];
+    for (const ring of rings) {
+      for (const pt of ring) {
+        if (pt.length >= 2) out.push([pt[0], pt[1]]);
+      }
+    }
+  } else if (geometry.type === "MultiPolygon") {
+    const polys = geometry.coordinates as number[][][][];
+    for (const poly of polys) {
+      for (const ring of poly) {
+        for (const pt of ring) {
+          if (pt.length >= 2) out.push([pt[0], pt[1]]);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Projects WGS84 GeoJSON polygons onto an SVG viewport using cosine latitude
+ * correction so Toronto's east-west / north-south geometry stays proportionally accurate.
+ */
+export function projectGeoJsonToSvgPaths(
+  fc: GeoJsonFeatureCollection,
+  width = 760,
+  height = 460,
+  padding = 18
+): ProjectedFeaturePath[] {
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+
+  for (const feature of fc.features) {
+    for (const [lon, lat] of collectCoords(feature.geometry)) {
+      if (lon < minLon) minLon = lon;
+      if (lon > maxLon) maxLon = lon;
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
+    }
+  }
+
+  if (!Number.isFinite(minLon) || maxLon <= minLon || maxLat <= minLat) {
+    return [];
+  }
+
+  const midLatRad = (((minLat + maxLat) / 2) * Math.PI) / 180;
+  const cosLat = Math.cos(midLatRad);
+  const spanX = (maxLon - minLon) * cosLat;
+  const spanY = maxLat - minLat;
+
+  const usableW = width - padding * 2;
+  const usableH = height - padding * 2;
+  const scale = Math.min(usableW / spanX, usableH / spanY);
+  const offsetX = padding + (usableW - spanX * scale) / 2;
+  const offsetY = padding + (usableH - spanY * scale) / 2;
+
+  const project = (lon: number, lat: number): string => {
+    const x = offsetX + (lon - minLon) * cosLat * scale;
+    const y = offsetY + (maxLat - lat) * scale;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  };
+
+  const ringToPath = (ring: number[][]): string => {
+    if (ring.length === 0) return "";
+    return (
+      ring
+        .map((pt, idx) => `${idx === 0 ? "M" : "L"}${project(pt[0], pt[1])}`)
+        .join(" ") + " Z"
+    );
+  };
+
+  return fc.features.map((feature, index) => {
+    const props = feature.properties ?? {};
+    const id = String(
+      props.area_short_code ?? props.AREA_SHORT_CODE ?? props.neighbourhood_id ?? props.id ?? index
+    );
+    const name = String(
+      props.area_name ?? props.AREA_NAME ?? props.neighbourhood_name ?? props.name ?? `Neighbourhood ${id}`
+    );
+
+    let d = "";
+    if (feature.geometry.type === "Polygon") {
+      d = (feature.geometry.coordinates as number[][][]).map(ringToPath).join(" ");
+    } else if (feature.geometry.type === "MultiPolygon") {
+      d = (feature.geometry.coordinates as number[][][][])
+        .flatMap((poly) => poly.map(ringToPath))
+        .join(" ");
+    }
+
+    return { id, name, d };
+  });
+}

@@ -9,7 +9,7 @@ const VIEWPORT_WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920, 2560];
 const ROUTES = [
   "/",
   "/resume",
-  "/projects/toronto-collisions",
+  "/projects/toronto-road-safety",
   "/projects/inventory-management",
   "/projects/news-credibility-classifier",
   "/projects/housing-price-prediction",
@@ -38,7 +38,7 @@ async function run() {
   try {
     await waitForServer(BASE_URL);
 
-    // 1. Verify security headers, SEO endpoints, resume PDF, and 404 status
+    // 1. Verify security headers, SEO endpoints, legacy redirect, resume PDF, and 404 status
     const homeRes = await fetch(BASE_URL);
     assert.equal(homeRes.status, 200);
     assert.ok(homeRes.headers.get("content-security-policy"), "Missing CSP header");
@@ -48,10 +48,22 @@ async function run() {
     assert.ok(homeRes.headers.get("permissions-policy"), "Missing Permissions-Policy header");
     assert.equal(homeRes.headers.get("x-powered-by"), null, "X-Powered-By should be disabled");
 
+    const redirectRes = await fetch(`${BASE_URL}/projects/toronto-collisions`, {
+      redirect: "manual",
+    });
+    assert.ok(
+      redirectRes.status === 308 || redirectRes.status === 307 || redirectRes.status === 301,
+      `Expected redirect status for /projects/toronto-collisions, got ${redirectRes.status}`
+    );
+    assert.ok(
+      redirectRes.headers.get("location")?.includes("/projects/toronto-road-safety"),
+      "Redirect target must point to /projects/toronto-road-safety"
+    );
+
     const sitemapRes = await fetch(`${BASE_URL}/sitemap.xml`);
     assert.equal(sitemapRes.status, 200);
     const sitemapText = await sitemapRes.text();
-    assert.ok(sitemapText.includes("/projects/toronto-collisions"));
+    assert.ok(sitemapText.includes("/projects/toronto-road-safety"));
 
     const robotsRes = await fetch(`${BASE_URL}/robots.txt`);
     assert.equal(robotsRes.status, 200);
@@ -62,7 +74,7 @@ async function run() {
     const notFoundRes = await fetch(`${BASE_URL}/non-existent-route-check`);
     assert.equal(notFoundRes.status, 404);
 
-    // 2. Launch browser and verify routes, console cleanliness, interactions, and viewports
+    // 2. Launch browser and verify routes, console cleanliness, interactions, resize, and viewports
     const browser = await chromium.launch({ headless: true });
     await mkdir("playwright-report/screenshots", { recursive: true });
 
@@ -110,7 +122,51 @@ async function run() {
         await context.close();
       }
 
-      // Interactive tests: Mobile navigation + Escape close
+      // Continuous resizing, breakpoint crossings, layout settle & mobile orientation flip
+      const resizeCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const resizePage = await resizeCtx.newPage();
+      const resizeErrors = [];
+      resizePage.on("console", (msg) => {
+        if (msg.type() === "error") resizeErrors.push(msg.text());
+      });
+      resizePage.on("pageerror", (err) => resizeErrors.push(String(err)));
+
+      await resizePage.goto(BASE_URL, { waitUntil: "networkidle" });
+      const resizeSequence = [
+        { width: 1280, height: 850 },
+        { width: 1024, height: 850 },
+        { width: 768, height: 850 },
+        { width: 640, height: 850 },
+        { width: 390, height: 844 }, // Mobile portrait
+        { width: 844, height: 390 }, // Mobile landscape orientation flip
+        { width: 390, height: 844 }, // Back to portrait
+        { width: 1280, height: 900 },
+      ];
+      for (const vp of resizeSequence) {
+        await resizePage.setViewportSize(vp);
+        await resizePage.waitForTimeout(260);
+        const overflow = await resizePage.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth
+        );
+        assert.equal(
+          overflow,
+          false,
+          `Horizontal overflow after resize to ${vp.width}x${vp.height}`
+        );
+      }
+      // Confirm no stuck residual non-identity scale transforms after resize settles
+      const distortedElements = await resizePage.evaluate(() => {
+        const items = Array.from(document.querySelectorAll("section h2, section h3, section p"));
+        return items.filter((el) => {
+          const t = window.getComputedStyle(el).transform;
+          return t && t !== "none" && !t.startsWith("matrix(1, 0, 0, 1");
+        }).length;
+      });
+      assert.equal(distortedElements, 0, "Typography should never remain scaled/distorted after resize");
+      assert.deepEqual(resizeErrors, [], `Errors during resize test: ${resizeErrors.join("; ")}`);
+      await resizeCtx.close();
+
+      // Interactive tests: Mobile navigation open, breakpoint auto-close & Escape close
       const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const mobilePage = await mobileCtx.newPage();
       await mobilePage.goto(BASE_URL, { waitUntil: "networkidle" });
@@ -120,10 +176,10 @@ async function run() {
       await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "hidden" });
       await mobileCtx.close();
 
-      // Interactive tests: Toronto Collisions dashboard switcher
+      // Interactive tests: Toronto Road Safety Analytics dashboard switcher
       const colCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const colPage = await colCtx.newPage();
-      await colPage.goto(`${BASE_URL}/projects/toronto-collisions`, { waitUntil: "networkidle" });
+      await colPage.goto(`${BASE_URL}/projects/toronto-road-safety`, { waitUntil: "networkidle" });
       await colPage.getByRole("tab", { name: "Road-Length-Adjusted Rate" }).click();
       await colPage.getByText("#40").first().waitFor({ state: "visible" });
       await colPage.getByRole("button", { name: "View data table" }).click();
@@ -151,7 +207,9 @@ async function run() {
       await rmPage.getByText("404 · Page Not Found").waitFor({ state: "visible" });
       await rmCtx.close();
 
-      console.log("All Playwright E2E, responsive, security header, and interactive checks passed!");
+      console.log(
+        "All Playwright E2E, redirect, continuous resize, orientation, security header, and interactive checks passed!"
+      );
     } finally {
       await browser.close();
     }

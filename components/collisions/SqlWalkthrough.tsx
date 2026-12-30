@@ -1,3 +1,5 @@
+import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
+
 export function SqlWalkthrough() {
   return (
     <section aria-labelledby="sql-heading" className="space-y-6">
@@ -13,8 +15,8 @@ export function SqlWalkthrough() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="panel p-5 space-y-3">
+      <ResponsiveGrid id="sql-walkthrough-grid" className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <ResponsiveItem className="panel p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="m-0 text-sm font-semibold text-[var(--text-primary)]">
               1. Spatial Indexing &amp; Point-in-Polygon Assignment
@@ -65,9 +67,9 @@ export function SqlWalkthrough() {
             Wexford/Maryvale at #1 (92 events). The remaining 237 events are tracked separately
             rather than silently dropped.
           </p>
-        </div>
+        </ResponsiveItem>
 
-        <div className="panel p-5 space-y-3">
+        <ResponsiveItem className="panel p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="m-0 text-sm font-semibold text-[var(--text-primary)]">
               2. Road-Network Clipping &amp; Proximity Validation
@@ -123,8 +125,8 @@ export function SqlWalkthrough() {
             <code className="text-xs">ST_Length</code> avoids latitude distortion. Under this
             denominator, Wexford/Maryvale moves from #1 (raw) to #40 across Toronto.
           </p>
-        </div>
-      </div>
+        </ResponsiveItem>
+      </ResponsiveGrid>
     </section>
   );
 }

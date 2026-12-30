@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/unit/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "sync:road-safety": "node scripts/sync-road-safety-data.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

@@ -13,6 +13,7 @@ import {
   type InventoryItem,
   type StockStatus,
 } from "@/lib/inventory";
+import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
 
 const STORAGE_KEY = "brad1_portfolio_inventory_sandbox_v1";
 const DEFAULT_ITEMS: InventoryItem[] = [...INITIAL_SYNTHETIC_INVENTORY];
@@ -317,32 +318,32 @@ export function InventorySandbox() {
       </div>
 
       {/* Summary Statistics */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="panel p-4">
+      <ResponsiveGrid id="inventory-kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <ResponsiveItem className="panel p-4">
           <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Active SKUs
           </p>
           <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
             {items.length}
           </p>
-        </div>
-        <div className="panel p-4">
+        </ResponsiveItem>
+        <ResponsiveItem className="panel p-4">
           <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Units On Hand
           </p>
           <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
             {summary.totalUnits.toLocaleString()}
           </p>
-        </div>
-        <div className="panel p-4">
+        </ResponsiveItem>
+        <ResponsiveItem className="panel p-4">
           <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Catalog Value
           </p>
           <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
             ${summary.totalValue.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
-        </div>
-        <div className="panel p-4">
+        </ResponsiveItem>
+        <ResponsiveItem className="panel p-4">
           <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Stock Alerts
           </p>
@@ -352,8 +353,8 @@ export function InventorySandbox() {
               ({summary.outOfStockCount} out · {summary.lowStockCount} low)
             </span>
           </p>
-        </div>
-      </div>
+        </ResponsiveItem>
+      </ResponsiveGrid>
 
       {/* Duplicate Scanner Notice */}
       {(duplicates.duplicateSkus.length > 0 || duplicates.duplicateBarcodes.length > 0) && (

@@ -1,7 +1,7 @@
 import type { ProjectSlug } from "@/content/portfolio";
 
 export function ProjectVisualPreview({ slug }: { slug: ProjectSlug }) {
-  if (slug === "toronto-collisions") {
+  if (slug === "toronto-road-safety") {
     const annual = [
       { year: "2022", count: 922, pct: 78.6 },
       { year: "2023", count: 1124, pct: 95.8 },

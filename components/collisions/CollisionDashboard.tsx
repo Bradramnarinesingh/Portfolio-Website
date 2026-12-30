@@ -9,29 +9,32 @@ import {
   VERIFIED_2022_TO_2025_PCT_CHANGE,
   VERIFIED_NEIGHBOURHOOD_ANCHORS,
   computeUnassignedShare,
-  type DenominatorLens,
-} from "@/lib/collisions";
+  type GeoJsonFeatureCollection,
+  type MetricKey,
+  type NeighbourhoodMetricRecord,
+} from "@/lib/roadSafety";
+import { TorontoChoroplethMap } from "@/components/collisions/TorontoChoroplethMap";
+import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
 
 type TrendView = "counts" | "indexed";
 
-export function CollisionDashboard() {
-  const [selectedLensId, setSelectedLensId] = useState<DenominatorLens["id"]>("raw");
+interface CollisionDashboardProps {
+  initialNeighbourhoods?: readonly NeighbourhoodMetricRecord[];
+  initialGeoJson?: GeoJsonFeatureCollection | null;
+}
+
+export function CollisionDashboard({
+  initialNeighbourhoods = VERIFIED_NEIGHBOURHOOD_ANCHORS,
+  initialGeoJson = null,
+}: CollisionDashboardProps) {
+  const [selectedLensId, setSelectedLensId] = useState<MetricKey>("raw");
   const [trendView, setTrendView] = useState<TrendView>("counts");
   const [showTabularTrend, setShowTabularTrend] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
 
   const activeLens = useMemo(
     () => DENOMINATOR_LENSES.find((lens) => lens.id === selectedLensId) ?? DENOMINATOR_LENSES[0],
     [selectedLensId]
   );
-
-  const filteredAnchors = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return VERIFIED_NEIGHBOURHOOD_ANCHORS;
-    return VERIFIED_NEIGHBOURHOOD_ANCHORS.filter((item) =>
-      item.name.toLowerCase().includes(q)
-    );
-  }, [searchQuery]);
 
   const baseline2022 = ANNUAL_INJURY_TREND[0].injuryEvents;
   const peakCount = Math.max(...ANNUAL_INJURY_TREND.map((d) => d.injuryEvents));
@@ -43,7 +46,6 @@ export function CollisionDashboard() {
   function handleResetFilters() {
     setSelectedLensId("raw");
     setTrendView("counts");
-    setSearchQuery("");
     setShowTabularTrend(false);
   }
 
@@ -69,9 +71,9 @@ export function CollisionDashboard() {
         </button>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="panel p-4">
+      {/* KPI Strip with smooth breakpoint column transitions */}
+      <ResponsiveGrid id="road-safety-kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <ResponsiveItem className="panel p-4">
           <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Citywide Injury Events
           </p>
@@ -81,9 +83,9 @@ export function CollisionDashboard() {
           <p className="m-0 mt-1 text-xs text-[var(--accent)] font-mono">
             +{VERIFIED_2022_TO_2025_PCT_CHANGE}% (2022 → 2025)
           </p>
-        </div>
+        </ResponsiveItem>
 
-        <div className="panel p-4">
+        <ResponsiveItem className="panel p-4">
           <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Neighbourhood-Assigned
           </p>
@@ -93,9 +95,9 @@ export function CollisionDashboard() {
           <p className="m-0 mt-1 text-xs text-[var(--text-muted)] font-mono">
             {TORONTO_STUDY_CONSTANTS.unassignedDelta} unassigned ({unassignedShare}%)
           </p>
-        </div>
+        </ResponsiveItem>
 
-        <div className="panel p-4">
+        <ResponsiveItem className="panel p-4">
           <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Fatal Collision Events
           </p>
@@ -105,9 +107,9 @@ export function CollisionDashboard() {
           <p className="m-0 mt-1 text-xs text-[var(--text-muted)] font-mono">
             Separate severity class
           </p>
-        </div>
+        </ResponsiveItem>
 
-        <div className="panel p-4">
+        <ResponsiveItem className="panel p-4">
           <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Spatial Framework
           </p>
@@ -117,8 +119,8 @@ export function CollisionDashboard() {
           <p className="m-0 mt-1 text-xs text-[var(--text-muted)] font-mono">
             Toronto neighbourhoods
           </p>
-        </div>
-      </div>
+        </ResponsiveItem>
+      </ResponsiveGrid>
 
       {/* Annual Trends Panel */}
       <div className="panel p-6 space-y-5">
@@ -161,7 +163,10 @@ export function CollisionDashboard() {
         </div>
 
         {/* Visual Bar Chart */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2" role="img" aria-label="Bar chart of Toronto pedestrian injury collisions: 2022 had 922, 2023 had 1124, 2024 had 1173, and 2025 had 1104">
+        <ResponsiveGrid
+          id="road-safety-trend-bars"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2"
+        >
           {ANNUAL_INJURY_TREND.map((item, idx) => {
             const indexedValue = Number(((item.injuryEvents / baseline2022) * 100).toFixed(1));
             const yoyDelta =
@@ -177,7 +182,7 @@ export function CollisionDashboard() {
             const heightPct = (item.injuryEvents / peakCount) * 100;
 
             return (
-              <div
+              <ResponsiveItem
                 key={item.year}
                 className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4 flex flex-col justify-between gap-3"
               >
@@ -209,10 +214,10 @@ export function CollisionDashboard() {
                     {trendView === "counts" ? "events" : "idx"}
                   </span>
                 </div>
-              </div>
+              </ResponsiveItem>
             );
           })}
-        </div>
+        </ResponsiveGrid>
 
         {/* Accessible Tabular Alternative */}
         {showTabularTrend && (
@@ -286,8 +291,11 @@ export function CollisionDashboard() {
           })}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5" role="tabpanel">
-          <div className="lg:col-span-7 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-5 space-y-4">
+        <ResponsiveGrid
+          id="road-safety-lens-panel"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-5"
+        >
+          <ResponsiveItem className="lg:col-span-7 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-5 space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="m-0 text-base font-semibold text-[var(--text-primary)]">
                 {activeLens.label}
@@ -314,9 +322,9 @@ export function CollisionDashboard() {
                 </span>
               ))}
             </div>
-          </div>
+          </ResponsiveItem>
 
-          <div className="lg:col-span-5 rounded-lg border border-[var(--border-accent)] bg-[var(--accent-soft)]/40 p-5 flex flex-col justify-between gap-4">
+          <ResponsiveItem className="lg:col-span-5 rounded-lg border border-[var(--border-accent)] bg-[var(--accent-soft)]/40 p-5 flex flex-col justify-between gap-4">
             <div>
               <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--accent-strong)]">
                 Verified Case Example: Wexford/Maryvale
@@ -342,89 +350,17 @@ export function CollisionDashboard() {
                 </p>
               </div>
             </div>
-          </div>
-        </div>
+          </ResponsiveItem>
+        </ResponsiveGrid>
       </div>
 
-      {/* Neighbourhood Choropleth & Table — Honest Ingestion Status */}
-      <div className="panel p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <h3 className="m-0 text-lg font-semibold text-[var(--text-primary)]">
-              158-Neighbourhood Spatial Explorer &amp; Ingestion Contract
-            </h3>
-            <p className="m-0 mt-1 text-sm text-[var(--text-secondary)]">
-              Designed to consume sanitized GeoJSON polygons and aggregated metrics generated by{" "}
-              <code className="text-xs text-[var(--accent)]">
-                toronto-collision-analytics/scripts/preprocess.py
-              </code>{" "}
-              without exposing any live university database.
-            </p>
-          </div>
-          <div className="w-full sm:w-64">
-            <label htmlFor="neighbourhood-search" className="sr-only">
-              Search verified neighbourhood records
-            </label>
-            <input
-              id="neighbourhood-search"
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter verified neighbourhoods..."
-              className="field-input"
-            />
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-[var(--status-warn)]/40 bg-[var(--status-warn-soft)] p-4 text-xs leading-relaxed text-[var(--text-primary)]">
-          <strong className="font-mono uppercase tracking-wider text-[var(--status-warn)] mr-2">
-            Data Integrity Notice:
-          </strong>
-          The local coursework archive (<code className="text-xs">GGR381 Group Project</code>) has
-          not yet been uploaded to this remote build environment. Rather than fabricating synthetic
-          counts or polygons for the remaining 157 neighbourhoods, this view displays only verified
-          published anchor figures and awaits approved sanitized CSV/GeoJSON ingestion from{" "}
-          <code className="text-xs">GGR381_Results/</code>.
-        </div>
-
-        <div className="data-table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Neighbourhood</th>
-                <th scope="col">Raw Injury Count</th>
-                <th scope="col">Raw Rank</th>
-                <th scope="col">Road-Length Rank</th>
-                <th scope="col">Verification Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredAnchors.length > 0 ? (
-                filteredAnchors.map((row) => (
-                  <tr key={row.id}>
-                    <td className="font-medium text-[var(--text-primary)]">{row.name}</td>
-                    <td className="font-mono">{row.rawInjuryCount}</td>
-                    <td className="font-mono">#{row.rawRank} / 158</td>
-                    <td className="font-mono">
-                      {row.roadLengthRank !== null ? `#${row.roadLengthRank} / 158` : "Pending export"}
-                    </td>
-                    <td className="font-mono text-xs text-[var(--status-ok)]">
-                      Verified study result
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={5} className="text-center text-xs text-[var(--text-muted)] py-6">
-                    No verified neighbourhood matches &ldquo;{searchQuery}&rdquo;. Full 158-neighbourhood
-                    search activates once sanitized exports from GGR381_Results/ are ingested.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {/* 158-Neighbourhood GeoJSON Choropleth, Search, Comparison & Sortable Rankings */}
+      <TorontoChoroplethMap
+        neighbourhoods={initialNeighbourhoods}
+        geojson={initialGeoJson}
+        metric={selectedLensId}
+        onMetricChange={setSelectedLensId}
+      />
 
       {/* Population Reconciliation Table */}
       <div className="space-y-4">
