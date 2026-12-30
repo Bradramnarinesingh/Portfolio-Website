@@ -4,29 +4,29 @@ import { GeistMono } from "geist/font/mono";
 import { Analytics } from "@vercel/analytics/next";
 import { siteConfig } from "@/content/portfolio";
 import { MotionProvider } from "@/components/MotionProvider";
+import { AmbientField } from "@/components/AmbientField";
 import "./globals.css";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0b0d10",
+  viewportFit: "cover",
+  themeColor: "#050814",
   colorScheme: "dark",
 };
 
 const siteDescription =
-  "Software Developer and University of Toronto Computer Science student (Expected Spring 2027) building web applications, PostgreSQL/PostGIS data pipelines, retail inventory systems, and applied machine learning tools.";
+  "Computer Science student at the University of Toronto (Expected Spring 2027) building web applications, geospatial SQL pipelines, and applied machine learning tools.";
 
 export const metadata: Metadata = {
   title: {
-    default: `${siteConfig.name} — ${siteConfig.role}`,
+    default: `${siteConfig.name} — Software Developer`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteDescription,
   keywords: [
     "Brad Ramnarinesingh",
     "Software Developer",
-    "Full-Stack Developer",
-    "Data Engineer",
     "University of Toronto",
     "PostgreSQL",
     "PostGIS",
@@ -41,8 +41,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   verification: { google: "Jnqi6GitWUP8saB4joeHa-1chcYZcy7rYg73UcaXO70" },
   manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: siteConfig.name,
+  },
   openGraph: {
-    title: `${siteConfig.name} — ${siteConfig.role}`,
+    title: siteConfig.name,
     description: siteDescription,
     type: "website",
     url: siteConfig.siteUrl,
@@ -51,7 +56,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `${siteConfig.name} — ${siteConfig.role}`,
+    title: siteConfig.name,
     description: siteDescription,
   },
   robots: { index: true, follow: true },
@@ -79,13 +84,11 @@ const personJsonLd = {
     "Software Development",
     "PostgreSQL",
     "PostGIS",
-    "Data Engineering",
     "React",
     "Next.js",
     "TypeScript",
     "Python",
     "Applied Machine Learning",
-    "Shopify",
   ],
 };
 
@@ -95,14 +98,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en-CA" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
+        {/* Original three-layer atmospheric midnight-blue field */}
+        <div className="ambient-bg" aria-hidden="true">
+          <div className="ambient-orb ambient-orb--1" />
+          <div className="ambient-orb ambient-orb--2" />
+        </div>
+        <AmbientField />
+
         <MotionProvider>{children}</MotionProvider>
-        <Analytics />
+        {process.env.VERCEL === "1" ? <Analytics /> : null}
       </body>
     </html>
   );

@@ -6,20 +6,21 @@ import { FLUID_LAYOUT_TRANSITION, useBreakpointBand } from "@/components/MotionP
 interface ResponsiveGridProps {
   id: string;
   className?: string;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }
 
 /**
- * Coordinates FLIP position transitions for responsive multi-column grids.
- * Triggers layout measurement when crossing discrete breakpoints rather than
- * on every continuous resize pixel, keeping resize fluid and lag-free.
+ * Coordinates translate3d-only FLIP position transitions when crossing discrete
+ * responsive breakpoints while keeping the LayoutGroup id stable so items glide
+ * smoothly between column counts without replaying entrance animations.
  */
-export function ResponsiveGrid({ id, className, children }: ResponsiveGridProps) {
+export function ResponsiveGrid({ id, className, style, children }: ResponsiveGridProps) {
   const band = useBreakpointBand();
 
   return (
-    <LayoutGroup id={`${id}-${band}`}>
-      <div className={className} data-breakpoint={band}>
+    <LayoutGroup id={id}>
+      <div className={className} style={style} data-breakpoint={band}>
         {children}
       </div>
     </LayoutGroup>
@@ -28,22 +29,18 @@ export function ResponsiveGrid({ id, className, children }: ResponsiveGridProps)
 
 interface ResponsiveItemProps {
   className?: string;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }
 
-/**
- * Uses `layout="position"` (translate3d-only FLIP) instead of `layout={true}`
- * so cards and panels smoothly reposition across column changes without
- * scaling, stretching, or distorting typography.
- * `initial={false}` ensures immediate SSR visibility with zero hydration flash.
- */
-export function ResponsiveItem({ className, children }: ResponsiveItemProps) {
+export function ResponsiveItem({ className, style, children }: ResponsiveItemProps) {
   return (
     <motion.div
       layout="position"
       initial={false}
       transition={FLUID_LAYOUT_TRANSITION}
       className={className}
+      style={style}
     >
       {children}
     </motion.div>

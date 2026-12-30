@@ -1,112 +1,220 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { siteConfig } from "@/content/portfolio";
-import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
-import {
-  ArrowRightIcon,
-  DownloadIcon,
-  GitHubIcon,
-  LinkedInIcon,
-  MailIcon,
-} from "@/components/Icons";
+
+const ease: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const blurEase: [number, number, number, number] = [0.25, 0, 0.1, 1];
+
+const fadeUp = (delay: number, blurPx = 0) => ({
+  hidden: {
+    opacity: 0,
+    y: 26,
+    ...(blurPx > 0 && { filter: `blur(${blurPx}px)` }),
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    ...(blurPx > 0 && { filter: "blur(0px)" }),
+    transition: {
+      duration: 0.9,
+      ease,
+      delay,
+      ...(blurPx > 0 && {
+        filter: { duration: 0.36, ease: blurEase, delay },
+      }),
+    },
+  },
+});
 
 export function Hero() {
+  const ruleRef = useRef<HTMLDivElement>(null);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setRevealed(true), 80);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const el = ruleRef.current;
+    if (!el || !revealed) return;
+    const t = setTimeout(() => {
+      el.style.transition =
+        "transform 1.15s cubic-bezier(0.16,1,0.3,1), opacity 0.6s ease";
+      el.style.transform = "scaleX(1)";
+      el.style.opacity = "1";
+    }, 400);
+    return () => clearTimeout(t);
+  }, [revealed]);
+
   return (
-    <section id="home" className="section section--hero" aria-labelledby="hero-heading">
-      <div className="container">
-        <div className="max-w-3xl">
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent)] mb-3">
-            {siteConfig.role}
-          </p>
+    <section
+      id="home"
+      aria-labelledby="hero-heading"
+      style={{
+        minHeight: "100svh",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        position: "relative",
+        paddingTop: "80px",
+        paddingBottom: "5rem",
+      }}
+    >
+      <div className="section-inner" style={{ position: "relative", zIndex: 1 }}>
+        {/* Soft atmospheric glow behind display name */}
+        <div
+          className="hero-glow"
+          data-revealed={String(revealed)}
+          aria-hidden="true"
+        />
 
-          <h1
-            id="hero-heading"
-            className="m-0 text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-[-0.03em] leading-[1.08] text-[var(--text-primary)]"
+        {/* Subtle location line */}
+        <motion.div
+          variants={fadeUp(0.05, 8)}
+          initial="hidden"
+          animate="visible"
+          style={{ marginBottom: "2.25rem" }}
+        >
+          <span
+            style={{
+              fontSize: "0.6875rem",
+              color: "var(--text-muted)",
+              letterSpacing: "0.14em",
+              fontFamily: "var(--font-geist-mono), monospace",
+              textTransform: "uppercase",
+            }}
           >
-            {siteConfig.name}
-          </h1>
+            {siteConfig.location}
+          </span>
+        </motion.div>
 
-          <p className="mt-5 text-base sm:text-lg leading-relaxed text-[var(--text-secondary)] max-w-[60ch]">
-            {siteConfig.heroIntro}
-          </p>
+        {/* Single semantic <h1> with oversized two-line clip-path mask reveal */}
+        <h1 id="hero-heading" className="display-title" style={{ marginBottom: "1.65rem" }}>
+          <span
+            className="text-gradient-subtle hero-line-mask"
+            data-revealed={String(revealed)}
+            style={{ transitionDelay: "0.1s" }}
+          >
+            Brad
+          </span>
+          <span
+            className="hero-line-mask"
+            data-revealed={String(revealed)}
+            style={{
+              color: "var(--text-secondary)",
+              transitionDelay: "0.22s",
+            }}
+          >
+            Ramnarinesingh.
+          </span>
+        </h1>
 
-          {/* Scannable academic & availability metadata */}
-          <dl className="mt-6 border-y border-[var(--border)] py-4">
-            <ResponsiveGrid id="hero-meta-grid" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <ResponsiveItem>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                  Education
-                </dt>
-                <dd className="m-0 mt-1 text-sm text-[var(--text-primary)]">
-                  {siteConfig.university} · {siteConfig.expectedGraduation}
-                </dd>
-              </ResponsiveItem>
-              <ResponsiveItem>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                  Availability
-                </dt>
-                <dd className="m-0 mt-1 text-sm text-[var(--text-primary)]">
-                  2027 New Graduate Opportunities
-                </dd>
-              </ResponsiveItem>
-              <ResponsiveItem>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                  Location
-                </dt>
-                <dd className="m-0 mt-1 text-sm text-[var(--text-primary)]">
-                  Greater Toronto Area, ON
-                </dd>
-              </ResponsiveItem>
-            </ResponsiveGrid>
-          </dl>
+        {/* Thin gradient divider rule */}
+        <div
+          ref={ruleRef}
+          aria-hidden="true"
+          style={{
+            height: "1px",
+            background:
+              "linear-gradient(to right, rgba(120,145,255,0.26), rgba(255,255,255,0.09) 42%, rgba(120,145,255,0.06) 72%, transparent)",
+            transformOrigin: "left center",
+            transform: "scaleX(0)",
+            opacity: 0,
+            marginBottom: "1.85rem",
+            maxWidth: "520px",
+          }}
+        />
 
-          {/* Primary actions */}
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <a href="#work" className="btn btn--primary">
-              Explore my work
-              <ArrowRightIcon />
-            </a>
-            <a
-              href={siteConfig.links.resumePdf}
-              download
-              className="btn btn--secondary"
-            >
-              <DownloadIcon />
-              Download resume
-            </a>
-            <Link href={siteConfig.links.resumePage} className="btn btn--ghost">
-              Web resume
-            </Link>
-          </div>
-
-          {/* Direct contact & profile links */}
-          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-sm text-[var(--text-secondary)]">
-            <a
-              href={siteConfig.links.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 no-underline hover:text-[var(--text-primary)] transition-colors"
-            >
-              <GitHubIcon />
-              <span>GitHub</span>
-            </a>
-            <a
-              href={siteConfig.links.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 no-underline hover:text-[var(--text-primary)] transition-colors"
-            >
-              <LinkedInIcon />
-              <span>LinkedIn</span>
-            </a>
-            <a
-              href={`mailto:${siteConfig.email}`}
-              className="inline-flex items-center gap-2 no-underline hover:text-[var(--text-primary)] transition-colors"
-            >
-              <MailIcon />
-              <span>{siteConfig.email}</span>
-            </a>
-          </div>
+        {/* Concise focus & UofT affiliation */}
+        <div
+          className="hero-line-mask--sub"
+          data-revealed={String(revealed)}
+          style={{ transitionDelay: "0.5s" }}
+        >
+          <motion.p
+            variants={fadeUp(0.45, 6)}
+            initial="hidden"
+            animate="visible"
+            style={{
+              fontSize: "clamp(0.9375rem, 1.75vw, 1.0625rem)",
+              color: "var(--text-secondary)",
+              letterSpacing: "0.005em",
+              lineHeight: 1.65,
+              maxWidth: "520px",
+              margin: "0 0 2.25rem",
+            }}
+          >
+            Software, spatial data systems, and applied ML.
+            <br />
+            <span style={{ color: "var(--text-muted)", fontSize: "0.92em" }}>
+              Computer Science, {siteConfig.university} · {siteConfig.expectedGraduation}
+            </span>
+          </motion.p>
         </div>
+
+        {/* Two understated actions */}
+        <motion.div
+          variants={fadeUp(0.6, 4)}
+          initial="hidden"
+          animate="visible"
+          style={{ display: "flex", gap: "0.875rem", flexWrap: "wrap" }}
+        >
+          <a href="#work" className="btn-ghost hero-cta-primary">
+            Selected Work
+            <span aria-hidden="true" style={{ fontSize: "0.75rem", opacity: 0.7 }}>
+              ↓
+            </span>
+          </a>
+          <Link href={siteConfig.links.resumePage} className="btn-ghost">
+            Résumé
+            <span aria-hidden="true" style={{ fontSize: "0.75rem", opacity: 0.55 }}>
+              ↗
+            </span>
+          </Link>
+        </motion.div>
+
+        {/* Scroll cue on desktop */}
+        <motion.div
+          variants={fadeUp(0.85, 4)}
+          initial="hidden"
+          animate="visible"
+          className="hero-scroll"
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            bottom: "-4rem",
+            right: "var(--section-px)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "0.625rem",
+          }}
+        >
+          <span
+            style={{
+              fontSize: "0.5625rem",
+              letterSpacing: "0.2em",
+              color: "var(--text-muted)",
+              textTransform: "uppercase",
+              writingMode: "vertical-rl",
+              fontFamily: "var(--font-geist-mono), monospace",
+            }}
+          >
+            scroll
+          </span>
+          <div
+            style={{
+              width: "1px",
+              height: "48px",
+              background:
+                "linear-gradient(to bottom, rgba(130,150,255,0.28), transparent)",
+            }}
+          />
+        </motion.div>
       </div>
     </section>
   );

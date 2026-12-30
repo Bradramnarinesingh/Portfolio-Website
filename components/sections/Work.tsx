@@ -1,198 +1,251 @@
+"use client";
+
+import { useCallback, useRef } from "react";
 import Link from "next/link";
-import { featuredProjects, secondaryProjects, type ProjectSummary } from "@/content/portfolio";
-import { ProjectVisualPreview } from "@/components/ProjectPreviews";
-import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
-import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/Icons";
+import { motion } from "framer-motion";
+import {
+  featuredProjects,
+  secondaryProjects,
+  type ProjectSummary,
+} from "@/content/portfolio";
+import { useMobileLayout } from "@/lib/useMobileLayout";
+import { revealViewport, viewportFade } from "@/lib/viewportMotion";
+import { RevealSweep } from "@/components/RevealSweep";
+import { FLUID_LAYOUT_TRANSITION } from "@/components/MotionProvider";
+import { ResponsiveGrid } from "@/components/ResponsiveMotion";
 
-function FeaturedProjectCard({ project }: { project: ProjectSummary }) {
+function ProjectCard({
+  project,
+  index,
+  isMobile,
+}: {
+  project: ProjectSummary;
+  index: number;
+  isMobile: boolean;
+}) {
+  const enter = viewportFade(isMobile, {
+    y: 26,
+    duration: 0.7,
+    delay: index * 0.08,
+    blur: 12,
+    blurDuration: 0.38,
+  });
+
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+
+  const onMove = useCallback((e: React.MouseEvent) => {
+    const card = cardRef.current;
+    const glow = glowRef.current;
+    if (!card || !glow) return;
+    const rect = card.getBoundingClientRect();
+    glow.style.setProperty("--glow-x", `${e.clientX - rect.left}px`);
+    glow.style.setProperty("--glow-y", `${e.clientY - rect.top}px`);
+  }, []);
+
   return (
-    <ResponsiveItem className="panel panel--interactive p-6 sm:p-8">
-      <article>
-        <ResponsiveGrid
-          id={`project-card-${project.slug}`}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start"
+    <motion.div
+      layout="position"
+      {...enter}
+      transition={{ ...enter.transition, ...FLUID_LAYOUT_TRANSITION }}
+      viewport={revealViewport}
+      whileHover={{
+        y: -4,
+        scale: 1.012,
+        transition: { type: "spring", stiffness: 340, damping: 28 },
+      }}
+      style={{ height: "100%" }}
+    >
+      <Link
+        ref={cardRef}
+        href={project.caseStudyPath}
+        className="card group"
+        onMouseMove={onMove}
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          padding: "2rem",
+          textDecoration: "none",
+          height: "100%",
+        }}
+      >
+        {/* Cursor-reactive lighting */}
+        <div ref={glowRef} className="card-glow" aria-hidden="true" />
+
+        {/* Subtle project accent hairline */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: "1px",
+            background: `linear-gradient(to right, transparent, ${project.accent}, transparent)`,
+          }}
+        />
+
+        {/* Title + arrow row */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: "1rem",
+            marginBottom: "0.9rem",
+            position: "relative",
+            zIndex: 1,
+          }}
         >
-          <ResponsiveItem className="lg:col-span-7 space-y-5">
-            <div>
-              <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--text-muted)]">
-                <span className="text-[var(--accent)]">{project.index}</span>
-                <span>/</span>
-                <span>{project.category}</span>
-              </div>
-              <h3 className="mt-2 mb-1 text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-                <Link
-                  href={project.caseStudyPath}
-                  className="no-underline hover:text-[var(--accent-strong)] transition-colors"
-                >
-                  {project.title}
-                </Link>
-              </h3>
-              <p className="m-0 text-sm text-[var(--text-muted)]">{project.subtitle}</p>
-            </div>
+          <h2
+            style={{
+              margin: 0,
+              fontSize: "clamp(1.125rem, 2vw, 1.3rem)",
+              fontWeight: 600,
+              color: "var(--text-primary)",
+              lineHeight: 1.28,
+              letterSpacing: "-0.02em",
+            }}
+          >
+            {project.title}
+          </h2>
+          <span
+            aria-hidden="true"
+            className="shrink-0 text-sm text-[var(--text-muted)] transition-all duration-200 group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          >
+            ↗
+          </span>
+        </div>
 
-            <div className="space-y-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-              <p className="m-0">
-                <strong className="font-medium text-[var(--text-primary)]">Problem: </strong>
-                {project.problemStatement}
-              </p>
-              <p className="m-0">
-                <strong className="font-medium text-[var(--text-primary)]">Contribution: </strong>
-                {project.contribution}
-              </p>
-            </div>
+        {/* Concise description (< 35 words) */}
+        <p
+          style={{
+            margin: "0 0 1.75rem",
+            fontSize: "0.84375rem",
+            color: "var(--text-secondary)",
+            lineHeight: 1.72,
+            position: "relative",
+            zIndex: 1,
+          }}
+        >
+          {project.shortDescription}
+        </p>
 
-            <div>
-              <p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                Verified Outcomes &amp; Key Decisions
-              </p>
-              <ul className="m-0 pl-4 space-y-1.5 text-sm text-[var(--text-secondary)]">
-                {project.verifiedResults.map((result) => (
-                  <li key={result}>{result}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {project.stack.map((tech) => (
-                <span key={tech} className="tech-tag">
-                  {tech}
-                </span>
-              ))}
-            </div>
-
-            <div className="pt-1 flex flex-wrap items-center gap-3">
-              <Link href={project.caseStudyPath} className="btn btn--primary btn--sm">
-                Read Case Study
-                <ArrowRightIcon />
-              </Link>
-              {project.liveDemoHref && project.liveDemoLabel && (
-                <Link href={project.liveDemoHref} className="btn btn--accent btn--sm">
-                  {project.liveDemoLabel}
-                </Link>
-              )}
-              {project.githubUrl && (
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn--ghost btn--sm"
-                >
-                  GitHub Source
-                  <ArrowUpRightIcon />
-                </a>
-              )}
-            </div>
-          </ResponsiveItem>
-
-          <ResponsiveItem className="lg:col-span-5 space-y-4">
-            <ProjectVisualPreview slug={project.slug} />
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
-              <p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                Engineering Highlights
-              </p>
-              <ul className="m-0 pl-4 space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                {project.engineeringDecisions.slice(0, 2).map((decision) => (
-                  <li key={decision}>{decision}</li>
-                ))}
-              </ul>
-            </div>
-          </ResponsiveItem>
-        </ResponsiveGrid>
-      </article>
-    </ResponsiveItem>
+        {/* Restrained technology tags */}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "0.375rem",
+            marginTop: "auto",
+            position: "relative",
+            zIndex: 1,
+          }}
+        >
+          {project.cardTech.map((tech) => (
+            <span key={tech} className="tag">
+              {tech}
+            </span>
+          ))}
+        </div>
+      </Link>
+    </motion.div>
   );
 }
 
 export function Work() {
-  return (
-    <section id="work" className="section" aria-labelledby="work-heading">
-      <div className="container">
-        <div className="mb-10">
-          <span className="section-kicker">Selected Work</span>
-          <h2 id="work-heading" className="section-heading">
-            Featured Engineering Projects
-          </h2>
-          <p className="section-lead">
-            End-to-end systems spanning geospatial SQL analytics, retail data validation, and
-            applied machine learning. Every case study documents verified results, architecture,
-            and known limitations.
-          </p>
-        </div>
+  const isMobile = useMobileLayout();
+  const headingEnter = viewportFade(isMobile, { y: 18, duration: 0.55, blur: 8 });
+  const secondaryEnter = viewportFade(isMobile, { y: 16, duration: 0.55, delay: 0.14, blur: 6 });
 
-        <ResponsiveGrid id="featured-projects-list" className="space-y-6">
-          {featuredProjects.map((project) => (
-            <FeaturedProjectCard key={project.slug} project={project} />
+  return (
+    <section
+      id="work"
+      aria-labelledby="work-label"
+      style={{ paddingTop: "7rem", paddingBottom: "7rem" }}
+    >
+      <div className="section-inner">
+        {/* Minimalist section label with light sweep */}
+        <motion.div
+          {...headingEnter}
+          viewport={revealViewport}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "1.25rem",
+            marginBottom: "3.25rem",
+          }}
+        >
+          <span
+            id="work-label"
+            className="section-label"
+            style={{ position: "relative", overflow: "hidden" }}
+          >
+            Selected Work
+            <RevealSweep delay={0.3} />
+          </span>
+          <div className="hairline-divider" style={{ flex: 1 }} />
+        </motion.div>
+
+        {/* Compact responsive project-card grid with smooth FLIP column transitions */}
+        <ResponsiveGrid
+          id="featured-projects-grid"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
+            gap: "1.125rem",
+          }}
+        >
+          {featuredProjects.map((project, i) => (
+            <ProjectCard
+              key={project.slug}
+              project={project}
+              index={i}
+              isMobile={isMobile}
+            />
           ))}
         </ResponsiveGrid>
 
-        {/* Secondary project section */}
-        <div className="mt-12 pt-10 border-t border-[var(--border)]">
-          <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <span className="section-kicker">Additional Work</span>
-              <h3 className="mt-2 mb-0 text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                Data Analysis &amp; Regression Study
-              </h3>
-            </div>
-          </div>
-
-          <ResponsiveGrid id="secondary-projects-list" className="grid grid-cols-1 gap-6">
+        {/* Discreet secondary work row */}
+        {secondaryProjects.length > 0 && (
+          <motion.div
+            {...secondaryEnter}
+            viewport={revealViewport}
+            style={{
+              marginTop: "2.25rem",
+              paddingTop: "1.75rem",
+              borderTop: "1px solid var(--border)",
+            }}
+          >
             {secondaryProjects.map((project) => (
-              <ResponsiveItem key={project.slug} className="panel panel--interactive p-6">
-                <article>
-                  <ResponsiveGrid
-                    id={`secondary-card-${project.slug}`}
-                    className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"
-                  >
-                    <ResponsiveItem className="lg:col-span-7 space-y-3">
-                      <div className="font-mono text-xs text-[var(--text-muted)]">
-                        {project.index} / {project.category}
-                      </div>
-                      <h4 className="m-0 text-lg sm:text-xl font-semibold text-[var(--text-primary)]">
-                        <Link
-                          href={project.caseStudyPath}
-                          className="no-underline hover:text-[var(--accent-strong)] transition-colors"
-                        >
-                          {project.title}
-                        </Link>
-                      </h4>
-                      <p className="m-0 text-sm leading-relaxed text-[var(--text-secondary)]">
-                        {project.problemStatement}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {project.stack.map((tech) => (
-                          <span key={tech} className="tech-tag">
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="pt-2 flex flex-wrap gap-3">
-                        <Link href={project.caseStudyPath} className="btn btn--secondary btn--sm">
-                          Read Case Study &amp; Audit
-                          <ArrowRightIcon />
-                        </Link>
-                        {project.githubUrl && (
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn btn--ghost btn--sm"
-                          >
-                            GitHub Source
-                            <ArrowUpRightIcon />
-                          </a>
-                        )}
-                      </div>
-                    </ResponsiveItem>
-                    <ResponsiveItem className="lg:col-span-5">
-                      <ProjectVisualPreview slug={project.slug} />
-                    </ResponsiveItem>
-                  </ResponsiveGrid>
-                </article>
-              </ResponsiveItem>
+              <Link
+                key={project.slug}
+                href={project.caseStudyPath}
+                className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-2 no-underline"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-strong)] transition-colors">
+                      {project.title}
+                    </span>
+                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                      {project.cardTech.join(" · ")}
+                    </span>
+                  </div>
+                  <p className="m-0 mt-1 text-xs leading-relaxed text-[var(--text-muted)] max-w-2xl">
+                    {project.shortDescription}
+                  </p>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 font-mono text-xs text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors"
+                >
+                  Case study ↗
+                </span>
+              </Link>
             ))}
-          </ResponsiveGrid>
-        </div>
+          </motion.div>
+        )}
       </div>
     </section>
   );

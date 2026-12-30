@@ -1,9 +1,9 @@
 import { Navigation } from "@/components/Navigation";
 import { Hero } from "@/components/sections/Hero";
 import { Work } from "@/components/sections/Work";
+import { About } from "@/components/sections/About";
 import { Experience } from "@/components/sections/Experience";
-import { Skills } from "@/components/sections/Skills";
-import { AboutContact } from "@/components/sections/AboutContact";
+import { Contact } from "@/components/sections/Contact";
 import { Footer } from "@/components/Footer";
 
 export default function HomePage() {
@@ -13,9 +13,9 @@ export default function HomePage() {
       <main id="main-content">
         <Hero />
         <Work />
+        <About />
         <Experience />
-        <Skills />
-        <AboutContact />
+        <Contact />
       </main>
       <Footer />
     </>
