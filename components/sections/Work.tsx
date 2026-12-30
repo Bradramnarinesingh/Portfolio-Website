@@ -1,227 +1,186 @@
-"use client";
+import Link from "next/link";
+import { featuredProjects, secondaryProjects, type ProjectSummary } from "@/content/portfolio";
+import { ProjectVisualPreview } from "@/components/ProjectPreviews";
+import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/Icons";
 
-import { useCallback, useRef } from "react";
-import { motion } from "framer-motion";
-import { projects } from "@/lib/data";
-import { useMobileLayout } from "@/lib/useMobileLayout";
-import { revealViewport, viewportFade } from "@/lib/viewportMotion";
-import { RevealSweep } from "@/components/RevealSweep";
-
-function ProjectCard({
-  project,
-  index,
-  isMobile,
-}: {
-  project: (typeof projects)[number];
-  index: number;
-  isMobile: boolean;
-}) {
-  const enter = viewportFade(isMobile, {
-    y: 28,
-    duration: 0.75,
-    delay: index * 0.08,
-    blur: 14,
-    blurDuration: 0.4,
-  });
-
-  const cardRef = useRef<HTMLAnchorElement>(null);
-  const glowRef = useRef<HTMLDivElement>(null);
-
-  const onMove = useCallback((e: React.MouseEvent) => {
-    const card = cardRef.current;
-    const glow = glowRef.current;
-    if (!card || !glow) return;
-    const rect = card.getBoundingClientRect();
-    glow.style.setProperty("--glow-x", `${e.clientX - rect.left}px`);
-    glow.style.setProperty("--glow-y", `${e.clientY - rect.top}px`);
-  }, []);
-
+function FeaturedProjectCard({ project }: { project: ProjectSummary }) {
   return (
-    <motion.div
-      {...enter}
-      viewport={revealViewport}
-      whileHover={{
-        y: -4,
-        scale: 1.015,
-        transition: { type: "spring", stiffness: 340, damping: 28 },
-      }}
-    >
-      <a
-        ref={cardRef}
-        href={project.link}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="card"
-        onMouseMove={onMove}
-        style={{
-          display: "block",
-          padding: "2rem",
-          textDecoration: "none",
-          position: "relative",
-          overflow: "hidden",
-          height: "100%",
-        }}
-      >
-        {/* Cursor-reactive glow */}
-        <div ref={glowRef} className="card-glow" aria-hidden="true" />
+    <article className="panel panel--interactive p-6 sm:p-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <div className="lg:col-span-7 space-y-5">
+          <div>
+            <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--text-muted)]">
+              <span className="text-[var(--accent)]">{project.index}</span>
+              <span>/</span>
+              <span>{project.category}</span>
+            </div>
+            <h3 className="mt-2 mb-1 text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+              <Link
+                href={project.caseStudyPath}
+                className="no-underline hover:text-[var(--accent-strong)] transition-colors"
+              >
+                {project.title}
+              </Link>
+            </h3>
+            <p className="m-0 text-sm text-[var(--text-muted)]">{project.subtitle}</p>
+          </div>
 
-        {/* Subtle top gradient per project */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: "1px",
-            background: `linear-gradient(to right, transparent, ${project.accent}, transparent)`,
-          }}
-        />
+          <div className="space-y-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="m-0">
+              <strong className="font-medium text-[var(--text-primary)]">Problem: </strong>
+              {project.problemStatement}
+            </p>
+            <p className="m-0">
+              <strong className="font-medium text-[var(--text-primary)]">Contribution: </strong>
+              {project.contribution}
+            </p>
+          </div>
 
-        {/* Top row: number + external link */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            marginBottom: "1.75rem",
-            position: "relative",
-            zIndex: 1,
-          }}
-        >
-          <span
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: "0.6875rem",
-              color: "var(--text-muted)",
-              letterSpacing: "0.08em",
-            }}
-          >
-            {project.id}
-          </span>
-          <span
-            style={{
-              fontSize: "0.8125rem",
-              color: "var(--text-muted)",
-              transition: "color 0.2s ease, transform 0.2s ease",
-              display: "inline-block",
-            }}
-            className="link-indicator"
-          >
-            ↗
-          </span>
+          <div>
+            <p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              Verified Outcomes &amp; Key Decisions
+            </p>
+            <ul className="m-0 pl-4 space-y-1.5 text-sm text-[var(--text-secondary)]">
+              {project.verifiedResults.map((result) => (
+                <li key={result}>{result}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {project.stack.map((tech) => (
+              <span key={tech} className="tech-tag">
+                {tech}
+              </span>
+            ))}
+          </div>
+
+          <div className="pt-1 flex flex-wrap items-center gap-3">
+            <Link href={project.caseStudyPath} className="btn btn--primary btn--sm">
+              Read Case Study
+              <ArrowRightIcon />
+            </Link>
+            {project.liveDemoHref && project.liveDemoLabel && (
+              <Link href={project.liveDemoHref} className="btn btn--accent btn--sm">
+                {project.liveDemoLabel}
+              </Link>
+            )}
+            {project.githubUrl && (
+              <a
+                href={project.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--ghost btn--sm"
+              >
+                GitHub Source
+                <ArrowUpRightIcon />
+              </a>
+            )}
+          </div>
         </div>
 
-        {/* Title */}
-        <h3
-          style={{
-            fontSize: "clamp(1.1rem, 2.2vw, 1.35rem)",
-            fontWeight: 600,
-            color: "var(--text-primary)",
-            lineHeight: 1.25,
-            letterSpacing: "-0.02em",
-            marginBottom: "0.875rem",
-            position: "relative",
-            zIndex: 1,
-          }}
-        >
-          {project.title}
-        </h3>
-
-        {/* Description */}
-        <p
-          style={{
-            fontSize: "0.8125rem",
-            color: "var(--text-secondary)",
-            lineHeight: 1.75,
-            marginBottom: "1.75rem",
-            position: "relative",
-            zIndex: 1,
-          }}
-        >
-          {project.description}
-        </p>
-
-        {/* Tech tags */}
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "0.375rem",
-            marginTop: "auto",
-            position: "relative",
-            zIndex: 1,
-          }}
-        >
-          {project.tech.map((t) => (
-            <span key={t} className="tag">
-              {t}
-            </span>
-          ))}
+        <div className="lg:col-span-5 space-y-4">
+          <ProjectVisualPreview slug={project.slug} />
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
+            <p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              Engineering Highlights
+            </p>
+            <ul className="m-0 pl-4 space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+              {project.engineeringDecisions.slice(0, 2).map((decision) => (
+                <li key={decision}>{decision}</li>
+              ))}
+            </ul>
+          </div>
         </div>
-      </a>
-    </motion.div>
+      </div>
+    </article>
   );
 }
 
 export function Work() {
-  const isMobile = useMobileLayout();
-  const headingEnter = viewportFade(isMobile, { y: 20, duration: 0.6, blur: 10 });
-
   return (
-    <section id="work" style={{ paddingTop: "7rem", paddingBottom: "7rem" }}>
-      <div className="section-inner">
-        {/* Section heading */}
-        <motion.div
-          {...headingEnter}
-          viewport={revealViewport}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "1.25rem",
-            marginBottom: "3.5rem",
-          }}
-        >
-          <span className="section-label" style={{ position: "relative", overflow: "hidden" }}>
-            Selected Work
-            <RevealSweep delay={0.32} />
-          </span>
-          <div
-            style={{
-              flex: 1,
-              height: "1px",
-              background:
-                "linear-gradient(to right, var(--border), rgba(120, 140, 255, 0.05), transparent)",
-            }}
-          />
-          <span
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: "0.6875rem",
-              color: "var(--text-muted)",
-            }}
-          >
-            {String(projects.length).padStart(2, "0")} projects
-          </span>
-        </motion.div>
+    <section id="work" className="section" aria-labelledby="work-heading">
+      <div className="container">
+        <div className="mb-10">
+          <span className="section-kicker">Selected Work</span>
+          <h2 id="work-heading" className="section-heading">
+            Featured Engineering Projects
+          </h2>
+          <p className="section-lead">
+            End-to-end systems spanning geospatial SQL analytics, retail data validation, and
+            applied machine learning. Every case study documents verified results, architecture,
+            and known limitations.
+          </p>
+        </div>
 
-        {/* Project grid */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fill, minmax(min(100%, 320px), 1fr))",
-            gap: "1rem",
-          }}
-        >
-          {projects.map((project, i) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              index={i}
-              isMobile={isMobile}
-            />
+        <div className="space-y-6">
+          {featuredProjects.map((project) => (
+            <FeaturedProjectCard key={project.slug} project={project} />
           ))}
+        </div>
+
+        {/* Secondary project section */}
+        <div className="mt-12 pt-10 border-t border-[var(--border)]">
+          <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span className="section-kicker">Additional Work</span>
+              <h3 className="mt-2 mb-0 text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+                Data Analysis &amp; Regression Study
+              </h3>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6">
+            {secondaryProjects.map((project) => (
+              <article key={project.slug} className="panel panel--interactive p-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  <div className="lg:col-span-7 space-y-3">
+                    <div className="font-mono text-xs text-[var(--text-muted)]">
+                      {project.index} / {project.category}
+                    </div>
+                    <h4 className="m-0 text-lg sm:text-xl font-semibold text-[var(--text-primary)]">
+                      <Link
+                        href={project.caseStudyPath}
+                        className="no-underline hover:text-[var(--accent-strong)] transition-colors"
+                      >
+                        {project.title}
+                      </Link>
+                    </h4>
+                    <p className="m-0 text-sm leading-relaxed text-[var(--text-secondary)]">
+                      {project.problemStatement}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {project.stack.map((tech) => (
+                        <span key={tech} className="tech-tag">
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="pt-2 flex flex-wrap gap-3">
+                      <Link href={project.caseStudyPath} className="btn btn--secondary btn--sm">
+                        Read Case Study &amp; Audit
+                        <ArrowRightIcon />
+                      </Link>
+                      {project.githubUrl && (
+                        <a
+                          href={project.githubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn--ghost btn--sm"
+                        >
+                          GitHub Source
+                          <ArrowUpRightIcon />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  <div className="lg:col-span-5">
+                    <ProjectVisualPreview slug={project.slug} />
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       </div>
     </section>

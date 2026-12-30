@@ -2,54 +2,90 @@ import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Analytics } from "@vercel/analytics/next";
-import { MotionRoot } from "@/components/MotionRoot";
+import { siteConfig } from "@/content/portfolio";
 import "./globals.css";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
-  themeColor: [
-    // Request transparent browser chrome so iOS Safari can blend page
-    // content beneath the top UI instead of painting a solid tint.
-    { media: "(prefers-color-scheme: dark)", color: "transparent" },
-    { media: "(prefers-color-scheme: light)", color: "transparent" },
-    // Fallback for browsers that ignore transparent theme-color.
-    { color: "#050814" },
-  ],
+  themeColor: "#0b0d10",
   colorScheme: "dark",
 };
 
+const siteDescription =
+  "Software Developer and University of Toronto Computer Science student (Expected Spring 2027) building web applications, PostgreSQL/PostGIS data pipelines, retail inventory systems, and applied machine learning tools.";
+
 export const metadata: Metadata = {
-  title: "Brad Ramnarinesingh",
-  description:
-    "Computer Science student at the University of Toronto. Building at the intersection of machine learning and clean interfaces.",
-  keywords: ["Brad Ramnarinesingh", "portfolio", "CS", "machine learning", "web development", "University of Toronto"],
-  authors: [{ name: "Brad Ramnarinesingh" }],
-  metadataBase: new URL("https://brad1.dev"),
+  title: {
+    default: `${siteConfig.name} — ${siteConfig.role}`,
+    template: `%s | ${siteConfig.name}`,
+  },
+  description: siteDescription,
+  keywords: [
+    "Brad Ramnarinesingh",
+    "Software Developer",
+    "Full-Stack Developer",
+    "Data Engineer",
+    "University of Toronto",
+    "PostgreSQL",
+    "PostGIS",
+    "Next.js",
+    "TypeScript",
+    "Python",
+    "Machine Learning",
+  ],
+  authors: [{ name: siteConfig.name, url: siteConfig.siteUrl }],
+  creator: siteConfig.name,
+  metadataBase: new URL(siteConfig.siteUrl),
   alternates: { canonical: "/" },
   verification: { google: "Jnqi6GitWUP8saB4joeHa-1chcYZcy7rYg73UcaXO70" },
   manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Brad Ramnarinesingh",
-  },
   openGraph: {
-    title: "Brad Ramnarinesingh",
-    description:
-      "Computer Science student at the University of Toronto. Building at the intersection of machine learning and clean interfaces.",
+    title: `${siteConfig.name} — ${siteConfig.role}`,
+    description: siteDescription,
     type: "website",
-    url: "https://brad1.dev",
+    url: siteConfig.siteUrl,
+    siteName: siteConfig.name,
+    locale: "en_CA",
   },
   twitter: {
-    card: "summary",
-    title: "Brad Ramnarinesingh",
-    description:
-      "Computer Science student at the University of Toronto. Building at the intersection of machine learning and clean interfaces.",
-    creator: "@b_ramnarine",
+    card: "summary_large_image",
+    title: `${siteConfig.name} — ${siteConfig.role}`,
+    description: siteDescription,
   },
   robots: { index: true, follow: true },
+};
+
+const personJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: siteConfig.name,
+  url: siteConfig.siteUrl,
+  email: `mailto:${siteConfig.email}`,
+  jobTitle: siteConfig.role,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Greater Toronto Area",
+    addressRegion: "ON",
+    addressCountry: "CA",
+  },
+  alumniOf: {
+    "@type": "CollegeOrUniversity",
+    name: siteConfig.university,
+  },
+  sameAs: [siteConfig.links.github, siteConfig.links.linkedin],
+  knowsAbout: [
+    "Software Development",
+    "PostgreSQL",
+    "PostGIS",
+    "Data Engineering",
+    "React",
+    "Next.js",
+    "TypeScript",
+    "Python",
+    "Applied Machine Learning",
+    "Shopify",
+  ],
 };
 
 export default function RootLayout({
@@ -58,12 +94,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable}`}
-    >
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
-        <MotionRoot>{children}</MotionRoot>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
+        />
+        {children}
         <Analytics />
       </body>
     </html>

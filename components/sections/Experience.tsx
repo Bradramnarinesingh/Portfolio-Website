@@ -1,196 +1,101 @@
-"use client";
-
-import { motion } from "framer-motion";
-import { experience, education, skills } from "@/lib/data";
-import { useMobileLayout } from "@/lib/useMobileLayout";
-import { revealViewport, viewportFade } from "@/lib/viewportMotion";
-
-function SectionRow({
-  label,
-  children,
-  delay = 0,
-  isMobile,
-}: {
-  label: string;
-  children: React.ReactNode;
-  delay?: number;
-  isMobile: boolean;
-}) {
-  const enter = viewportFade(isMobile, { y: 20, duration: 0.6, delay, blur: 10, blurDuration: 0.38 });
-  return (
-    <motion.div
-      {...enter}
-      viewport={revealViewport}
-      style={{
-        display: "grid",
-        gridTemplateColumns: "1fr",
-        gap: "1.5rem",
-        paddingTop: "2.5rem",
-        paddingBottom: "2.5rem",
-        borderTop: "1px solid var(--border)",
-      }}
-      className="exp-row"
-    >
-      <span className="section-label" style={{ paddingTop: "0.25rem" }}>
-        {label}
-      </span>
-      <div>{children}</div>
-
-      <style>{`
-        @media (min-width: 768px) {
-          .exp-row {
-            grid-template-columns: 180px 1fr !important;
-            gap: 3rem !important;
-          }
-        }
-      `}</style>
-    </motion.div>
-  );
-}
+import { education, experienceList } from "@/content/portfolio";
 
 export function Experience() {
-  const isMobile = useMobileLayout();
-  const headingEnter = viewportFade(isMobile, { y: 20, duration: 0.55, blur: 10 });
-
   return (
-    <section id="experience" style={{ paddingTop: "7rem", paddingBottom: "7rem" }}>
-      <div className="section-inner">
-        {/* Section heading */}
-        <motion.div
-          {...headingEnter}
-          viewport={revealViewport}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "1.25rem",
-            marginBottom: "0",
-          }}
-        >
-          <span className="section-label">Experience</span>
-          <div style={{ flex: 1, height: "1px", background: "var(--border)" }} />
-        </motion.div>
+    <section id="experience" className="section" aria-labelledby="experience-heading">
+      <div className="container">
+        <div className="mb-10">
+          <span className="section-kicker">Experience &amp; Education</span>
+          <h2 id="experience-heading" className="section-heading">
+            Production Retail Systems &amp; Academic Foundation
+          </h2>
+          <p className="section-lead">
+            Practical experience maintaining e-commerce storefronts, multi-location POS
+            infrastructure, and supplier product datasets alongside Computer Science training at the
+            University of Toronto.
+          </p>
+        </div>
 
-        {/* Education */}
-        <SectionRow label="Education" delay={0.05} isMobile={isMobile}>
-          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.75rem" }}>
-            <div>
-              <p
-                style={{
-                  fontSize: "1rem",
-                  fontWeight: 600,
-                  color: "var(--text-primary)",
-                  letterSpacing: "-0.01em",
-                  marginBottom: "0.2rem",
-                }}
-              >
-                {education.school}
-              </p>
-              <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", marginBottom: "0.25rem" }}>
-                {education.degree}
-              </p>
-              <p style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{education.location}</p>
-            </div>
-            <span
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: "0.75rem",
-                color: "var(--text-muted)",
-                whiteSpace: "nowrap",
-                alignSelf: "flex-start",
-              }}
+        <div className="space-y-6">
+          {experienceList.map((item) => (
+            <article
+              key={`${item.company}-${item.role}`}
+              className="panel p-6 sm:p-8"
             >
-              {education.period}
-            </span>
-          </div>
-          <div style={{ marginTop: "1rem", display: "flex", flexWrap: "wrap", gap: "0.375rem" }}>
-            {education.courses.map(c => (
-              <span key={c} className="tag">
-                {c}
-              </span>
-            ))}
-          </div>
-        </SectionRow>
-
-        {/* Work Experience */}
-        {experience.map((job, i) => (
-          <SectionRow key={job.company} label={i === 0 ? "Work" : ""} delay={0.1 + i * 0.05} isMobile={isMobile}>
-            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem", marginBottom: "1rem" }}>
-              <div>
-                <p
-                  style={{
-                    fontSize: "1rem",
-                    fontWeight: 600,
-                    color: "var(--text-primary)",
-                    letterSpacing: "-0.01em",
-                    marginBottom: "0.2rem",
-                  }}
-                >
-                  {job.company}
-                </p>
-                <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", marginBottom: "0.25rem" }}>
-                  {job.role}
-                </p>
-                <p style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{job.location}</p>
-              </div>
-              <span
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "0.75rem",
-                  color: "var(--text-muted)",
-                  whiteSpace: "nowrap",
-                  alignSelf: "flex-start",
-                }}
-              >
-                {job.period}
-              </span>
-            </div>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.625rem" }}>
-              {job.bullets.map(bullet => (
-                <li
-                  key={bullet}
-                  style={{
-                    fontSize: "0.875rem",
-                    color: "var(--text-secondary)",
-                    lineHeight: 1.7,
-                    display: "flex",
-                    gap: "0.625rem",
-                  }}
-                >
-                  <span style={{ color: "var(--text-muted)", marginTop: "0.45rem", flexShrink: 0, fontSize: "0.5rem" }}>●</span>
-                  {bullet}
-                </li>
-              ))}
-            </ul>
-          </SectionRow>
-        ))}
-
-        {/* Skills */}
-        <SectionRow label="Skills" delay={0.15} isMobile={isMobile}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-            {Object.entries(skills).map(([category, items]) => (
-              <div key={category}>
-                <p
-                  style={{
-                    fontSize: "0.6875rem",
-                    color: "var(--text-muted)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                    marginBottom: "0.625rem",
-                  }}
-                >
-                  {category}
-                </p>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.375rem" }}>
-                  {items.map(skill => (
-                    <span key={skill} className="tag">
-                      {skill}
-                    </span>
-                  ))}
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-4 border-b border-[var(--border)]">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h3 className="m-0 text-lg sm:text-xl font-semibold text-[var(--text-primary)]">
+                      {item.company}
+                    </h3>
+                    {item.primary && (
+                      <span className="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-strong)] border border-[var(--border-accent)]">
+                        Current Role
+                      </span>
+                    )}
+                  </div>
+                  <p className="m-0 mt-1 text-sm font-medium text-[var(--text-secondary)]">
+                    {item.role} · {item.location}
+                  </p>
                 </div>
+                <p className="m-0 font-mono text-xs text-[var(--text-muted)] shrink-0">
+                  {item.period}
+                </p>
               </div>
-            ))}
-          </div>
-        </SectionRow>
+
+              <p className="mt-4 mb-4 text-sm leading-relaxed text-[var(--text-secondary)]">
+                {item.summary}
+              </p>
+
+              <ul className="m-0 pl-5 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                {item.highlights.map((bullet) => (
+                  <li key={bullet}>{bullet}</li>
+                ))}
+              </ul>
+
+              <div className="mt-5 flex flex-wrap gap-1.5">
+                {item.technologies.map((tech) => (
+                  <span key={tech} className="tech-tag">
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            </article>
+          ))}
+
+          {/* Education */}
+          <article className="panel p-6 sm:p-8">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-4 border-b border-[var(--border)]">
+              <div>
+                <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
+                  Education
+                </p>
+                <h3 className="m-0 mt-1 text-lg sm:text-xl font-semibold text-[var(--text-primary)]">
+                  {education.institution}
+                </h3>
+                <p className="m-0 mt-1 text-sm text-[var(--text-secondary)]">
+                  {education.degree} · {education.location}
+                </p>
+              </div>
+              <p className="m-0 font-mono text-xs text-[var(--text-muted)] shrink-0">
+                {education.expectedGraduation}
+              </p>
+            </div>
+
+            <div className="mt-4">
+              <p className="m-0 mb-2.5 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                Relevant Coursework
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {education.coursework.map((course) => (
+                  <span key={course} className="tech-tag">
+                    {course}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
   );

@@ -1,118 +1,133 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { siteConfig } from "@/lib/data";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { siteConfig } from "@/content/portfolio";
+import { CloseIcon, MenuIcon } from "@/components/Icons";
 
-const NAV_LINKS = [
-  { label: "Work", href: "#work" },
-  { label: "About", href: "#about" },
-  { label: "Experience", href: "#experience" },
-  { label: "Contact", href: "#contact" },
+const NAV_ITEMS = [
+  { label: "Selected Work", href: "/#work" },
+  { label: "Experience", href: "/#experience" },
+  { label: "About", href: "/#about" },
+  { label: "Contact", href: "/#contact" },
 ];
 
 export function Navigation() {
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   useEffect(() => {
-    const mobileQuery = window.matchMedia("(max-width: 639px)");
-    const syncScrollLock = () => {
-      // Only lock page scroll for the fullscreen mobile menu.
-      document.body.style.overflow = open && mobileQuery.matches ? "hidden" : "";
-    };
-
-    syncScrollLock();
-    mobileQuery.addEventListener("change", syncScrollLock);
+    document.body.style.overflow = menuOpen ? "hidden" : "";
     return () => {
-      mobileQuery.removeEventListener("change", syncScrollLock);
       document.body.style.overflow = "";
     };
-  }, [open]);
-
-  const close = () => setOpen(false);
+  }, [menuOpen]);
 
   return (
-    <>
-      <header className="site-header" data-scrolled={String(scrolled)}>
-        {/* Separate blur div — avoids broken backdrop-filter transition in Firefox/Safari */}
-        <div className="site-header__blur" aria-hidden="true" />
+    <header className="site-header">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
 
-        <div className="site-header__inner section-inner">
-          <a href="#home" className="nav-brand" onClick={close}>
-            Brad.
-          </a>
-
-          {/* Desktop links */}
-          <nav className="nav-desktop" aria-label="Site navigation">
-            {NAV_LINKS.map(({ label, href }) => (
-              <a key={label} href={href} className="nav-desktop__link">
-                {label}
-              </a>
-            ))}
-          </nav>
-
-          {/* Desktop resume */}
-          <a
-            href={siteConfig.links.resume}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-ghost nav-resume"
+      <div className="container site-header__inner">
+        <Link
+          href="/"
+          onClick={() => setMenuOpen(false)}
+          className="inline-flex items-center gap-2.5 no-underline group"
+          aria-label={`${siteConfig.name} — Home`}
+        >
+          <span
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-[var(--surface)] font-mono text-xs font-semibold tracking-wider text-[var(--accent)] transition-colors group-hover:border-[var(--border-accent)]"
+            aria-hidden="true"
           >
-            Resume <span aria-hidden="true">↗</span>
-          </a>
+            {siteConfig.monogram}
+          </span>
+          <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+            {siteConfig.name}
+          </span>
+        </Link>
 
-          {/* Hamburger — three CSS spans, no unicode */}
-          <button
-            className="nav-toggle"
-            onClick={() => setOpen(o => !o)}
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open ? "true" : "false"}
-          >
-            <span className="nav-toggle__bars" data-open={String(open)}>
-              <span />
-              <span />
-              <span />
-            </span>
-          </button>
-        </div>
-      </header>
-
-      {/* Mobile fullscreen overlay — lives OUTSIDE header, never nested in fixed context */}
-      <div
-        className="nav-mobile"
-        data-open={String(open)}
-        aria-hidden={open ? "false" : "true"}
-      >
-        <nav className="nav-mobile__inner" aria-label="Mobile navigation">
-          {NAV_LINKS.map(({ label, href }, i) => (
-            <a
-              key={label}
-              href={href}
-              className="nav-mobile__link"
-              data-index={i}
-              onClick={close}
+        {/* Desktop navigation */}
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7">
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="text-sm text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--text-primary)]"
             >
-              {label}
-            </a>
+              {item.label}
+            </Link>
           ))}
-          <a
-            href={siteConfig.links.resume}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-ghost nav-mobile__resume"
-            onClick={close}
+          <Link
+            href={siteConfig.links.resumePage}
+            aria-current={pathname === "/resume" ? "page" : undefined}
+            className="btn btn--secondary btn--sm"
           >
-            Resume ↗
-          </a>
+            Resume
+          </Link>
         </nav>
+
+        {/* Mobile menu toggle */}
+        <button
+          type="button"
+          className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)]"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-nav-drawer"
+        >
+          {menuOpen ? <CloseIcon /> : <MenuIcon />}
+        </button>
       </div>
-    </>
+
+      {/* Mobile navigation drawer */}
+      {menuOpen && (
+        <div
+          id="mobile-nav-drawer"
+          className="md:hidden fixed inset-x-0 top-[var(--nav-height)] bottom-0 z-50 bg-[var(--bg)] border-t border-[var(--border)] px-5 py-6 overflow-y-auto"
+        >
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                className="rounded-md px-3 py-3 text-base font-medium text-[var(--text-primary)] no-underline hover:bg-[var(--surface)]"
+              >
+                {item.label}
+              </Link>
+            ))}
+            <div className="mt-4 pt-4 border-t border-[var(--border)] flex flex-col gap-2.5">
+              <Link
+                href={siteConfig.links.resumePage}
+                onClick={() => setMenuOpen(false)}
+                className="btn btn--secondary w-full"
+              >
+                View Resume
+              </Link>
+              <a
+                href={siteConfig.links.resumePdf}
+                download
+                onClick={() => setMenuOpen(false)}
+                className="btn btn--primary w-full"
+              >
+                Download Resume PDF
+              </a>
+            </div>
+          </nav>
+        </div>
+      )}
+    </header>
   );
 }
