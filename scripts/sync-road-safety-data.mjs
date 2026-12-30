@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * Syncs validated processed outputs from Bradramnarinesingh/toronto-road-safety-analytics
- * (`data/processed/json/`, `data/processed/csv/`, `data/processed/geojson/`)
- * into sanitized static frontend assets under `public/data/toronto-road-safety/bundle.json`.
+ * (`data/processed/json/` and `data/processed/geojson/`)
+ * into a sanitized static frontend bundle at `public/data/toronto-road-safety/bundle.json`.
  *
  * Usage:
  *   node scripts/sync-road-safety-data.mjs --source /path/to/toronto-road-safety-analytics
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const SENSITIVE_FRAGMENTS = [
@@ -44,6 +44,13 @@ function roundCoords(coords, decimals = 4) {
   return coords.map((c) => roundCoords(c, decimals));
 }
 
+function readJson(filePath) {
+  if (!existsSync(filePath)) {
+    throw new Error(`Missing required export: ${filePath}`);
+  }
+  return stripSensitive(JSON.parse(readFileSync(filePath, "utf8")));
+}
+
 function parseArgs() {
   const args = process.argv.slice(2);
   const idx = args.indexOf("--source");
@@ -64,67 +71,91 @@ function main() {
     process.exit(1);
   }
 
-  const geoDir = join(processedDir, "geojson");
   const jsonDir = join(processedDir, "json");
+  const geoPath = join(processedDir, "geojson", "toronto_neighbourhoods.geojson");
 
-  let geojson = null;
-  if (existsSync(geoDir)) {
-    const geoFiles = readdirSync(geoDir).filter((f) => f.endsWith(".geojson") || f.endsWith(".json"));
-    if (geoFiles.length > 0) {
-      const rawGeo = JSON.parse(readFileSync(join(geoDir, geoFiles[0]), "utf8"));
-      if (rawGeo?.type === "FeatureCollection" && Array.isArray(rawGeo.features)) {
-        geojson = {
-          type: "FeatureCollection",
-          features: rawGeo.features.map((feat) => ({
-            type: "Feature",
-            properties: stripSensitive(feat.properties ?? {}),
-            geometry: {
-              type: feat.geometry.type,
-              coordinates: roundCoords(feat.geometry.coordinates, 4),
-            },
-          })),
-        };
-      }
-    }
+  const overview = readJson(join(jsonDir, "overview.json"));
+  const trends = readJson(join(jsonDir, "trends.json"));
+  const rawNeighbourhoods = readJson(join(jsonDir, "neighbourhoods.json"));
+  const comparison = readJson(join(jsonDir, "comparison.json"));
+  const qualityAudit = readJson(join(jsonDir, "quality_audit.json"));
+  const rawGeo = readJson(geoPath);
+
+  if (!Array.isArray(rawNeighbourhoods) || rawNeighbourhoods.length !== 158) {
+    throw new Error(`Expected 158 neighbourhoods, found ${rawNeighbourhoods?.length ?? 0}`);
+  }
+  if (rawGeo?.type !== "FeatureCollection" || rawGeo.features?.length !== 158) {
+    throw new Error(`Expected 158 GeoJSON features, found ${rawGeo?.features?.length ?? 0}`);
   }
 
-  const neighbourhoods = [];
-  if (existsSync(jsonDir)) {
-    const jsonFiles = readdirSync(jsonDir).filter((f) => f.endsWith(".json"));
-    for (const file of jsonFiles) {
-      const parsed = JSON.parse(readFileSync(join(jsonDir, file), "utf8"));
-      const rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.neighbourhoods) ? parsed.neighbourhoods : [];
-      if (rows.length >= 150) {
-        for (const r of rows) {
-          const safe = stripSensitive(r);
-          neighbourhoods.push({
-            id: String(safe.area_short_code ?? safe.neighbourhood_id ?? safe.id ?? ""),
-            name: String(safe.area_name ?? safe.neighbourhood_name ?? safe.name ?? ""),
-            rawInjuryCount: Number(safe.injury_events ?? safe.raw_injury_count ?? safe.rawInjuryCount ?? 0),
-            fatalCount: safe.fatal_events != null ? Number(safe.fatal_events) : null,
-            rawRank: Number(safe.raw_rank ?? safe.rawRank ?? 0),
-            population: safe.population != null ? Number(safe.population) : null,
-            populationRatePer10k:
-              safe.population_rate_per_10k != null ? Number(safe.population_rate_per_10k) : null,
-            populationRank: safe.population_rank != null ? Number(safe.population_rank) : null,
-            roadLengthKm: safe.road_length_km != null ? Number(safe.road_length_km) : null,
-            roadLengthRatePerKm:
-              safe.road_length_rate_per_km != null ? Number(safe.road_length_rate_per_km) : null,
-            roadLengthRank: safe.road_length_rank != null ? Number(safe.road_length_rank) : null,
-            pedestrianNetworkKm:
-              safe.pedestrian_network_km != null ? Number(safe.pedestrian_network_km) : null,
-            pedestrianNetworkRatePerKm:
-              safe.pedestrian_network_rate_per_km != null
-                ? Number(safe.pedestrian_network_rate_per_km)
-                : null,
-            pedestrianNetworkRank:
-              safe.pedestrian_network_rank != null ? Number(safe.pedestrian_network_rank) : null,
-            verifiedStatus: "synced_from_repo",
-          });
-        }
-        break;
-      }
-    }
+  const neighbourhoods = rawNeighbourhoods.map((r) => ({
+    id: String(r.neighbourhood_id ?? r.area_short_code ?? r.id ?? ""),
+    name: String(r.neighbourhood_name ?? r.area_name ?? r.name ?? ""),
+    rawInjuryCount: Number(r.injury_events ?? 0),
+    fatalCount: Number(r.fatal_events ?? 0),
+    injuryOrFatalCount: Number(r.injury_or_fatal_events ?? 0),
+    rawRank: Number(r.raw_injury_rank ?? 0),
+    injuryByYear: {
+      "2022": Number(r.injury_by_year?.["2022"] ?? 0),
+      "2023": Number(r.injury_by_year?.["2023"] ?? 0),
+      "2024": Number(r.injury_by_year?.["2024"] ?? 0),
+      "2025": Number(r.injury_by_year?.["2025"] ?? 0),
+    },
+    population: r.population != null ? Number(r.population) : null,
+    pctAge0To14: r.pct_age_0_14 != null ? Number(r.pct_age_0_14) : null,
+    pctAge65Plus: r.pct_age_65_plus != null ? Number(r.pct_age_65_plus) : null,
+    medianHouseholdIncome:
+      r.median_household_income != null ? Number(r.median_household_income) : null,
+    signalsInterior: r.signals_interior != null ? Number(r.signals_interior) : null,
+    populationRatePer1k:
+      r.injury_events_per_1000_residents != null
+        ? Number(r.injury_events_per_1000_residents)
+        : null,
+    populationRank:
+      r.rank_per_1000_residents != null ? Number(r.rank_per_1000_residents) : null,
+    roadLengthKm: r.road_km != null ? Number(r.road_km) : null,
+    roadLengthRatePerKm:
+      r.injury_events_per_road_km != null ? Number(r.injury_events_per_road_km) : null,
+    roadLengthRank: r.rank_per_road_km != null ? Number(r.rank_per_road_km) : null,
+    pedestrianNetworkKm:
+      r.pedestrian_network_km != null ? Number(r.pedestrian_network_km) : null,
+    pedestrianNetworkRatePerKm:
+      r.injury_events_per_ped_network_km != null
+        ? Number(r.injury_events_per_ped_network_km)
+        : null,
+    pedestrianNetworkRank:
+      r.rank_per_ped_network_km != null ? Number(r.rank_per_ped_network_km) : null,
+    verifiedStatus: "synced_from_repo",
+  }));
+
+  // Keep lightweight properties in GeoJSON (full metrics live once in `neighbourhoods`)
+  const geojson = {
+    type: "FeatureCollection",
+    features: rawGeo.features.map((feat) => ({
+      type: "Feature",
+      properties: {
+        neighbourhood_id: String(feat.properties?.neighbourhood_id ?? feat.id ?? ""),
+        neighbourhood_name: String(feat.properties?.neighbourhood_name ?? ""),
+      },
+      geometry: {
+        type: feat.geometry.type,
+        coordinates: roundCoords(feat.geometry.coordinates, 4),
+      },
+    })),
+  };
+
+  // Validate key invariants against source overview
+  const linkedInjurySum = neighbourhoods.reduce((acc, n) => acc + n.rawInjuryCount, 0);
+  const linkedFatalSum = neighbourhoods.reduce((acc, n) => acc + (n.fatalCount ?? 0), 0);
+  if (linkedInjurySum !== overview.kpis.linked_injury_events) {
+    throw new Error(
+      `Injury sum mismatch: ${linkedInjurySum} !== ${overview.kpis.linked_injury_events}`
+    );
+  }
+  if (linkedFatalSum !== overview.kpis.linked_fatal_events) {
+    throw new Error(
+      `Fatal sum mismatch: ${linkedFatalSum} !== ${overview.kpis.linked_fatal_events}`
+    );
   }
 
   const outDir = resolve(process.cwd(), "public", "data", "toronto-road-safety");
@@ -133,14 +164,22 @@ function main() {
   const bundle = {
     sourceRepo: "https://github.com/Bradramnarinesingh/toronto-road-safety-analytics",
     syncedAt: new Date().toISOString(),
+    overview,
+    trends,
+    comparison: {
+      top10VsOther148: comparison.top_10_vs_other_148 ?? [],
+      notableRankShifts: comparison.notable_rank_shifts ?? [],
+    },
+    qualityAudit,
     neighbourhoods,
     geojson,
   };
-  writeFileSync(bundlePath, JSON.stringify(bundle) + "\n", "utf8");
+
+  const jsonOut = JSON.stringify(bundle) + "\n";
+  writeFileSync(bundlePath, jsonOut, "utf8");
   console.log(
-    `[sync-road-safety] Wrote ${neighbourhoods.length} neighbourhoods and ${
-      geojson?.features?.length ?? 0
-    } GeoJSON features to ${bundlePath}`
+    `[sync-road-safety] Synced ${neighbourhoods.length} neighbourhoods, ${geojson.features.length} GeoJSON features, ` +
+      `trends, comparison & QA audit (${(jsonOut.length / 1024).toFixed(1)} KB) -> ${bundlePath}`
   );
 }
 
