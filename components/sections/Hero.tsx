@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { siteConfig } from "@/content/portfolio";
-
-const ease: [number, number, number, number] = [0.16, 1, 0.3, 1];
-const blurEase: [number, number, number, number] = [0.25, 0, 0.1, 1];
+import { DURATION, EASE_BLUR, EASE_CINEMATIC } from "@/lib/motion";
+import { requestSectionHighlight } from "@/lib/sectionHighlight";
 
 const fadeUp = (delay: number, blurPx = 0) => ({
   hidden: {
@@ -19,11 +18,11 @@ const fadeUp = (delay: number, blurPx = 0) => ({
     y: 0,
     ...(blurPx > 0 && { filter: "blur(0px)" }),
     transition: {
-      duration: 0.9,
-      ease,
+      duration: DURATION.hero,
+      ease: EASE_CINEMATIC,
       delay,
       ...(blurPx > 0 && {
-        filter: { duration: 0.36, ease: blurEase, delay },
+        filter: { duration: DURATION.blur, ease: EASE_BLUR, delay },
       }),
     },
   },
@@ -43,12 +42,25 @@ export function Hero() {
     if (!el || !revealed) return;
     const t = setTimeout(() => {
       el.style.transition =
-        "transform 1.15s cubic-bezier(0.16,1,0.3,1), opacity 0.6s ease";
+        "transform 1.05s cubic-bezier(0.16,1,0.3,1), opacity 0.55s ease";
       el.style.transform = "scaleX(1)";
       el.style.opacity = "1";
-    }, 400);
+    }, 380);
     return () => clearTimeout(t);
   }, [revealed]);
+
+  const handleWorkCta = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    const target = document.getElementById("work");
+    if (target) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    }
+    if (window.location.hash !== "#work") {
+      window.history.pushState(null, "", "#work");
+    }
+    requestSectionHighlight("work", false);
+  };
 
   return (
     <section
@@ -163,7 +175,7 @@ export function Hero() {
           animate="visible"
           style={{ display: "flex", gap: "0.875rem", flexWrap: "wrap" }}
         >
-          <a href="#work" className="btn-ghost hero-cta-primary">
+          <a href="#work" onClick={handleWorkCta} className="btn-ghost hero-cta-primary">
             Selected Work
             <span aria-hidden="true" style={{ fontSize: "0.75rem", opacity: 0.7 }}>
               ↓

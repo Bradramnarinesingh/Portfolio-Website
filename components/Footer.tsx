@@ -18,8 +18,7 @@ export function Footer() {
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
-          justifyContent: "space-between",
-          gap: "0.75rem",
+          gap: "0.5rem 0.75rem",
         }}
       >
         <span
@@ -31,6 +30,9 @@ export function Footer() {
         >
           © {year} {siteConfig.name}
         </span>
+        <span aria-hidden="true" style={{ fontSize: "0.75rem", color: "var(--border-strong)" }}>
+          ·
+        </span>
         <span
           style={{
             fontFamily: "var(--font-geist-mono), monospace",
@@ -39,7 +41,7 @@ export function Footer() {
             letterSpacing: "0.04em",
           }}
         >
-          Toronto, ON
+          {siteConfig.location}
         </span>
       </div>
     </footer>

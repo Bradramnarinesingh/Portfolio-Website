@@ -5,13 +5,13 @@ import { Analytics } from "@vercel/analytics/next";
 import { siteConfig } from "@/content/portfolio";
 import { MotionProvider } from "@/components/MotionProvider";
 import { AmbientField } from "@/components/AmbientField";
+import { ScrollToTop } from "@/components/ScrollToTop";
 import "./globals.css";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#050814",
   colorScheme: "dark",
 };
 
@@ -111,7 +111,10 @@ export default function RootLayout({
         </div>
         <AmbientField />
 
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          {children}
+          <ScrollToTop />
+        </MotionProvider>
         {process.env.VERCEL === "1" ? <Analytics /> : null}
         {/* Narrowly scoped iOS Safari bottom toolbar transparency sentinel */}
         <div className="safari-toolbar-sentinel" aria-hidden="true" />

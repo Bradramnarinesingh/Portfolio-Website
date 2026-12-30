@@ -9,9 +9,16 @@ import {
   type ProjectSummary,
 } from "@/content/portfolio";
 import { useMobileLayout } from "@/lib/useMobileLayout";
-import { revealViewport, viewportFade } from "@/lib/viewportMotion";
+import {
+  DURATION,
+  FLUID_LAYOUT_TRANSITION,
+  SPRING_CARD,
+  revealViewport,
+  viewportFade,
+} from "@/lib/motion";
+import { useSectionHighlight } from "@/lib/sectionHighlight";
 import { RevealSweep } from "@/components/RevealSweep";
-import { FLUID_LAYOUT_TRANSITION } from "@/components/MotionProvider";
+import { SectionDestinationHighlight } from "@/components/SectionDestinationHighlight";
 import { ResponsiveGrid } from "@/components/ResponsiveMotion";
 
 function ProjectCard({
@@ -24,11 +31,11 @@ function ProjectCard({
   isMobile: boolean;
 }) {
   const enter = viewportFade(isMobile, {
-    y: 26,
-    duration: 0.7,
-    delay: index * 0.08,
-    blur: 12,
-    blurDuration: 0.38,
+    y: 24,
+    duration: DURATION.reveal + 0.06,
+    delay: index * 0.07,
+    blur: 10,
+    blurDuration: DURATION.blur,
   });
 
   const cardRef = useRef<HTMLAnchorElement>(null);
@@ -49,11 +56,7 @@ function ProjectCard({
       {...enter}
       transition={{ ...enter.transition, ...FLUID_LAYOUT_TRANSITION }}
       viewport={revealViewport}
-      whileHover={{
-        y: -4,
-        scale: 1.012,
-        transition: { type: "spring", stiffness: 340, damping: 28 },
-      }}
+      whileHover={{ y: -4, scale: 1.012, transition: SPRING_CARD }}
       style={{ height: "100%" }}
     >
       <Link
@@ -111,7 +114,7 @@ function ProjectCard({
           </h2>
           <span
             aria-hidden="true"
-            className="shrink-0 text-sm text-[var(--text-muted)] transition-all duration-200 group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            className="shrink-0 text-sm text-[var(--text-muted)] transition-all duration-150 group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
           >
             ↗
           </span>
@@ -155,16 +158,25 @@ function ProjectCard({
 
 export function Work() {
   const isMobile = useMobileLayout();
-  const headingEnter = viewportFade(isMobile, { y: 18, duration: 0.55, blur: 8 });
-  const secondaryEnter = viewportFade(isMobile, { y: 16, duration: 0.55, delay: 0.14, blur: 6 });
+  const { active, pulseKey } = useSectionHighlight("work");
+  const headingEnter = viewportFade(isMobile, { y: 18, duration: DURATION.reveal, blur: 8 });
+  const secondaryEnter = viewportFade(isMobile, {
+    y: 16,
+    duration: DURATION.reveal,
+    delay: 0.12,
+    blur: 6,
+  });
 
   return (
     <section
       id="work"
       aria-labelledby="work-label"
-      style={{ paddingTop: "7rem", paddingBottom: "7rem" }}
+      className="home-section"
+      data-highlighted={String(active)}
     >
-      <div className="section-inner">
+      <div className="section-inner" style={{ position: "relative" }}>
+        <SectionDestinationHighlight active={active} pulseKey={pulseKey} />
+
         {/* Minimalist section label with light sweep */}
         <motion.div
           {...headingEnter}
@@ -173,12 +185,13 @@ export function Work() {
             display: "flex",
             alignItems: "center",
             gap: "1.25rem",
-            marginBottom: "3.25rem",
+            marginBottom: "2.75rem",
           }}
         >
           <span
             id="work-label"
             className="section-label"
+            data-highlighted={String(active)}
             style={{ position: "relative", overflow: "hidden" }}
           >
             Selected Work
@@ -212,8 +225,8 @@ export function Work() {
             {...secondaryEnter}
             viewport={revealViewport}
             style={{
-              marginTop: "2.25rem",
-              paddingTop: "1.75rem",
+              marginTop: "2rem",
+              paddingTop: "1.5rem",
               borderTop: "1px solid var(--border)",
             }}
           >

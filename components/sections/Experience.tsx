@@ -9,38 +9,37 @@ import {
   skillGroups,
 } from "@/content/portfolio";
 import { useMobileLayout } from "@/lib/useMobileLayout";
-import { revealViewport, viewportFade } from "@/lib/viewportMotion";
+import { DURATION, revealViewport, viewportFade } from "@/lib/motion";
+import { useSectionHighlight } from "@/lib/sectionHighlight";
 import { RevealSweep } from "@/components/RevealSweep";
+import { SectionDestinationHighlight } from "@/components/SectionDestinationHighlight";
 
 function EditorialRow({
   label,
   children,
   delay = 0,
   isMobile,
+  isLast = false,
 }: {
   label: string;
   children: React.ReactNode;
   delay?: number;
   isMobile: boolean;
+  isLast?: boolean;
 }) {
   const enter = viewportFade(isMobile, {
     y: 18,
-    duration: 0.6,
+    duration: DURATION.reveal,
     delay,
     blur: 8,
-    blurDuration: 0.36,
+    blurDuration: DURATION.blur,
   });
 
   return (
     <motion.div
       {...enter}
       viewport={revealViewport}
-      className="editorial-split"
-      style={{
-        paddingTop: "2.4rem",
-        paddingBottom: "2.4rem",
-        borderTop: "1px solid var(--border)",
-      }}
+      className={`editorial-split exp-row${isLast ? " exp-row--last" : ""}`}
     >
       <span className="section-label" style={{ paddingTop: "0.2rem" }}>
         {label}
@@ -52,15 +51,19 @@ function EditorialRow({
 
 export function Experience() {
   const isMobile = useMobileLayout();
-  const headingEnter = viewportFade(isMobile, { y: 18, duration: 0.55, blur: 8 });
+  const { active, pulseKey } = useSectionHighlight("experience");
+  const headingEnter = viewportFade(isMobile, { y: 18, duration: DURATION.reveal, blur: 8 });
 
   return (
     <section
       id="experience"
       aria-labelledby="experience-label"
-      style={{ paddingTop: "7rem", paddingBottom: "7rem" }}
+      className="home-section"
+      data-highlighted={String(active)}
     >
-      <div className="section-inner">
+      <div className="section-inner" style={{ position: "relative" }}>
+        <SectionDestinationHighlight active={active} pulseKey={pulseKey} />
+
         <motion.div
           {...headingEnter}
           viewport={revealViewport}
@@ -68,12 +71,13 @@ export function Experience() {
             display: "flex",
             alignItems: "center",
             gap: "1.25rem",
-            marginBottom: "1.5rem",
+            marginBottom: "1.25rem",
           }}
         >
           <span
             id="experience-label"
             className="section-label"
+            data-highlighted={String(active)}
             style={{ position: "relative", overflow: "hidden" }}
           >
             Experience
@@ -101,16 +105,8 @@ export function Experience() {
             delay={0.04 + i * 0.05}
             isMobile={isMobile}
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: "0.5rem",
-                marginBottom: "0.9rem",
-              }}
-            >
-              <div>
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 mb-3.5">
+              <div className="min-w-0">
                 <h2
                   style={{
                     margin: "0 0 0.2rem",
@@ -134,12 +130,12 @@ export function Experience() {
                 </p>
               </div>
               <span
+                className="shrink-0"
                 style={{
                   fontFamily: "var(--font-geist-mono), monospace",
                   fontSize: "0.75rem",
                   color: "var(--text-muted)",
                   whiteSpace: "nowrap",
-                  alignSelf: "flex-start",
                 }}
               >
                 {job.period}
@@ -189,7 +185,7 @@ export function Experience() {
 
         {/* Education */}
         <EditorialRow label="Education" delay={0.12} isMobile={isMobile}>
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 mb-2.5">
             <div className="min-w-0">
               <h2
                 style={{
@@ -238,13 +234,13 @@ export function Experience() {
         </EditorialRow>
 
         {/* Compact Skills */}
-        <EditorialRow label="Skills" delay={0.16} isMobile={isMobile}>
+        <EditorialRow label="Skills" delay={0.16} isMobile={isMobile} isLast>
           <dl
             style={{
               margin: 0,
               display: "flex",
               flexDirection: "column",
-              gap: "1rem",
+              gap: "0.9rem",
             }}
           >
             {skillGroups.map((group) => (

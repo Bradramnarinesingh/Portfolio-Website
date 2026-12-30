@@ -5,23 +5,26 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { siteConfig } from "@/content/portfolio";
 import { useMobileLayout } from "@/lib/useMobileLayout";
-import { revealViewport, viewportFade } from "@/lib/viewportMotion";
+import { DURATION, revealViewport, viewportFade } from "@/lib/motion";
+import { useSectionHighlight } from "@/lib/sectionHighlight";
 import { RevealSweep } from "@/components/RevealSweep";
+import { SectionDestinationHighlight } from "@/components/SectionDestinationHighlight";
 
 export function Contact() {
   const isMobile = useMobileLayout();
+  const { active, pulseKey } = useSectionHighlight("contact");
   const [copied, setCopied] = useState(false);
 
-  const labelEnter = viewportFade(isMobile, { y: 16, duration: 0.55, blur: 8 });
+  const labelEnter = viewportFade(isMobile, { y: 16, duration: DURATION.reveal, blur: 8 });
   const titleEnter = viewportFade(isMobile, {
-    y: 22,
-    duration: 0.65,
+    y: 20,
+    duration: DURATION.reveal + 0.06,
     delay: 0.05,
     blur: 10,
-    blurDuration: 0.38,
+    blurDuration: DURATION.blur,
   });
-  const bodyEnter = viewportFade(isMobile, { y: 18, duration: 0.6, delay: 0.12, blur: 6 });
-  const listEnter = viewportFade(isMobile, { y: 18, duration: 0.6, delay: 0.18, blur: 6 });
+  const bodyEnter = viewportFade(isMobile, { y: 18, duration: DURATION.reveal, delay: 0.1, blur: 6 });
+  const listEnter = viewportFade(isMobile, { y: 18, duration: DURATION.reveal, delay: 0.15, blur: 6 });
 
   async function handleCopyEmail() {
     try {
@@ -37,20 +40,18 @@ export function Contact() {
     <section
       id="contact"
       aria-labelledby="contact-label"
-      style={{ paddingTop: "7rem", paddingBottom: "7rem" }}
+      className="home-section home-section--divided"
+      data-highlighted={String(active)}
     >
-      <div
-        className="section-inner"
-        style={{
-          borderTop: "1px solid var(--border)",
-          paddingTop: "4rem",
-        }}
-      >
+      <div className="section-inner home-section__divided-inner" style={{ position: "relative" }}>
+        <SectionDestinationHighlight active={active} pulseKey={pulseKey} />
+
         <div className="editorial-split">
           <motion.div {...labelEnter} viewport={revealViewport}>
             <span
               id="contact-label"
               className="section-label"
+              data-highlighted={String(active)}
               style={{ position: "relative", overflow: "hidden" }}
             >
               Contact
@@ -63,7 +64,7 @@ export function Contact() {
               {...titleEnter}
               viewport={revealViewport}
               style={{
-                margin: "0 0 1.25rem",
+                margin: "0 0 1.15rem",
                 fontSize: "clamp(2rem, 5vw, 3.5rem)",
                 fontWeight: 600,
                 letterSpacing: "-0.035em",
@@ -80,7 +81,7 @@ export function Contact() {
               {...bodyEnter}
               viewport={revealViewport}
               style={{
-                margin: "0 0 2.75rem",
+                margin: "0 0 2.5rem",
                 fontSize: "0.9375rem",
                 color: "var(--text-secondary)",
                 lineHeight: 1.8,
@@ -133,7 +134,7 @@ export function Contact() {
                     fontFamily: "var(--font-geist-mono), monospace",
                     fontSize: "0.75rem",
                     color: copied ? "var(--status-ok)" : "var(--text-muted)",
-                    transition: "color 0.2s ease",
+                    transition: "color 0.16s ease",
                   }}
                 >
                   {copied ? "Copied" : "Copy"}

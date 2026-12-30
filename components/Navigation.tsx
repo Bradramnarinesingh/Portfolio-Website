@@ -5,13 +5,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { siteConfig } from "@/content/portfolio";
-import { FLUID_EASE, FLUID_LAYOUT_TRANSITION } from "@/components/MotionProvider";
+import { DURATION, EASE_FLUID, FLUID_LAYOUT_TRANSITION } from "@/lib/motion";
+import {
+  requestSectionHighlight,
+  type HomeSectionId,
+} from "@/lib/sectionHighlight";
 
-const NAV_LINKS = [
-  { label: "Work", href: "/#work" },
-  { label: "About", href: "/#about" },
-  { label: "Experience", href: "/#experience" },
-  { label: "Contact", href: "/#contact" },
+const NAV_LINKS: ReadonlyArray<{ label: string; href: string; sectionId: HomeSectionId }> = [
+  { label: "Work", href: "/#work", sectionId: "work" },
+  { label: "About", href: "/#about", sectionId: "about" },
+  { label: "Experience", href: "/#experience", sectionId: "experience" },
+  { label: "Contact", href: "/#contact", sectionId: "contact" },
 ];
 
 export function Navigation() {
@@ -43,7 +47,9 @@ export function Navigation() {
       if (!mobileQuery.matches) {
         setOpenForPath(null);
       }
-      document.body.style.overflow = open && mobileQuery.matches ? "hidden" : "";
+      const isLocked = open && mobileQuery.matches;
+      document.body.style.overflow = isLocked ? "hidden" : "";
+      document.documentElement.dataset.mobileNavOpen = isLocked ? "true" : "false";
     };
 
     syncLayout();
@@ -51,12 +57,38 @@ export function Navigation() {
     return () => {
       mobileQuery.removeEventListener("change", syncLayout);
       document.body.style.overflow = "";
+      document.documentElement.dataset.mobileNavOpen = "false";
     };
   }, [open]);
 
   const close = () => setOpenForPath(null);
   const toggle = () => setOpenForPath((prev) => (prev === pathname ? null : pathname));
   const brandHref = pathname === "/" ? "#home" : "/";
+
+  const handleSectionClick = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    sectionId: HomeSectionId
+  ) => {
+    close();
+    if (pathname === "/") {
+      event.preventDefault();
+      const target = document.getElementById(sectionId);
+      if (target) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        target.scrollIntoView({
+          behavior: reduced ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+      const nextHash = `#${sectionId}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, "", nextHash);
+      }
+      requestSectionHighlight(sectionId, false);
+    } else {
+      requestSectionHighlight(sectionId, true);
+    }
+  };
 
   return (
     <>
@@ -65,7 +97,7 @@ export function Navigation() {
           Skip to main content
         </a>
 
-        {/* Dedicated blur layer avoids Firefox/Safari backdrop-filter transition glitches */}
+        {/* Desktop-only scroll blur layer; hidden on mobile so no dark bar sits behind Safari chrome */}
         <div className="site-header__blur" aria-hidden="true" />
 
         <LayoutGroup id="site-nav-layout">
@@ -89,8 +121,13 @@ export function Navigation() {
               className="nav-desktop"
               aria-label="Primary navigation"
             >
-              {NAV_LINKS.map(({ label, href }) => (
-                <Link key={label} href={href} className="nav-desktop__link">
+              {NAV_LINKS.map(({ label, href, sectionId }) => (
+                <Link
+                  key={label}
+                  href={href}
+                  className="nav-desktop__link"
+                  onClick={(e) => handleSectionClick(e, sectionId)}
+                >
                   {label}
                 </Link>
               ))}
@@ -138,10 +175,10 @@ export function Navigation() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.22, ease: FLUID_EASE }}
+            transition={{ duration: 0.22, ease: EASE_FLUID }}
           >
             <nav className="nav-mobile__inner" aria-label="Mobile navigation">
-              {NAV_LINKS.map(({ label, href }, i) => (
+              {NAV_LINKS.map(({ label, href, sectionId }, i) => (
                 <motion.div
                   key={label}
                   style={{ width: "100%", display: "flex", justifyContent: "center" }}
@@ -151,10 +188,14 @@ export function Navigation() {
                   transition={{
                     duration: 0.24,
                     delay: i * 0.035,
-                    ease: FLUID_EASE,
+                    ease: EASE_FLUID,
                   }}
                 >
-                  <Link href={href} className="nav-mobile__link" onClick={close}>
+                  <Link
+                    href={href}
+                    className="nav-mobile__link"
+                    onClick={(e) => handleSectionClick(e, sectionId)}
+                  >
                     {label}
                   </Link>
                 </motion.div>
@@ -163,7 +204,7 @@ export function Navigation() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 4 }}
-                transition={{ duration: 0.24, delay: 0.14, ease: FLUID_EASE }}
+                transition={{ duration: DURATION.layout + 0.05, delay: 0.14, ease: EASE_FLUID }}
               >
                 <Link
                   href={siteConfig.links.resumePage}
