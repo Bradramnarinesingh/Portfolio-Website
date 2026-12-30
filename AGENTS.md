@@ -16,14 +16,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Visual Identity & Minimalist Design System (Protected)
 - **Palette:** Deep midnight-blue background (`#050814`), translucent dark-navy glass surfaces (`rgba(255, 255, 255, 0.02)` / `rgba(10, 15, 30, 0.62)`), subtle blue-indigo (`#8ca8ff`) and restrained teal (`#62bed6`) atmospheric accents, and WCAG 2.2 AA off-white typography (`#f0f1f5`, `#989ca8`, `#767b8a`).
-- **Signature Atmosphere:** Preserve the three-layer ambient field (CSS dot-grid substrate, subtle drifting indigo/teal gradient orbs, and the interference-wave canvas `AmbientField.tsx` that pauses automatically when `document.hidden` or `prefers-reduced-motion: reduce`).
-- **Typography & Hero:** Keep Geist Sans / Geist Mono, the `"Brad."` wordmark, minimal fixed header with scroll-dependent blur and animated 3-bar mobile hamburger, full-viewport hero with oversized two-line `Brad` / `Ramnarinesingh.` single-`<h1>` treatment, thin gradient divider, and at most two understated ghost actions.
-- **Anti-Clutter Rules:** Never turn the homepage into a corporate dashboard, bento grid, or wall of boxed panels. Avoid redundant headings/subtitles, decorative project numbering (`01 / 02 / 03`), nested cards inside cards, Problem/Contribution/Highlights dumps on homepage cards, multi-box skill grids, repeated availability blocks, or corporate CTA boxes. Keep homepage cards concise (<35 words) and move deep technical architecture, SQL, and methodology into dedicated case studies (with interactive demos presented first and deeper documentation below or in collapsible `<details className="disclosure">` sections).
+- **Signature Atmosphere:** Preserve the three-layer ambient field (CSS dot-grid substrate, subtle drifting indigo/teal gradient orbs, and the interference-wave canvas `AmbientField.tsx` sized via CSS `100lvh` + `ResizeObserver` and paused automatically when `document.hidden` or `prefers-reduced-motion: reduce`).
+- **Typography & Hero:** Keep Geist Sans / Geist Mono, the `"Brad."` wordmark, minimal fixed header with desktop scroll-blur, animated 3-bar mobile hamburger (conditionally mounted via `AnimatePresence`), full-viewport hero with oversized two-line `Brad` / `Ramnarinesingh.` single-`<h1>` treatment, thin gradient divider, and at most two understated ghost actions.
+- **iOS Safari Browser Surroundings:** Keep website-controlled layers behind Safari's top status bar and bottom floating URL bar completely free of opaque strips or dark scrims (no `<meta name="theme-color">` darkening override, no full-width dark scrolled mobile header bar, no permanently mounted closed `.nav-mobile` overlay, no `overflow-x: clip` on `html`/`body` that interferes with root `position: sticky`, and preserve the iOS-only transparent `.safari-toolbar-sentinel` and compact safe-area-inset `ScrollToTop` button).
+- **Anti-Clutter Rules:** Never turn the homepage into a corporate dashboard, bento grid, or wall of boxed panels. Avoid redundant headings/subtitles, decorative project numbering (`01 / 02 / 03`), nested cards inside cards, Problem/Contribution/Highlights dumps on homepage cards, multi-box skill grids, repeated availability blocks, or corporate CTA boxes. Maintain balanced mobile and desktop section spacing without stacked double-padding gaps. Keep homepage cards concise (<35 words) and move deep technical architecture, SQL, and methodology into dedicated case studies.
 
-## Animation & Motion Architecture
-- **Combine Entrance + Responsive FLIP Motion:** Keep the original hero clip-path reveals, blur-resolution viewport entrances (`lib/viewportMotion.ts`), section-heading `RevealSweep` streaks, cursor-reactive project-card lighting, and spring card hovers alongside `MotionProvider` (`reducedMotion="user"`, `190ms` `[0.22, 1, 0.36, 1]`) and `ResponsiveGrid`/`ResponsiveItem` (`layout="position"` translate3d-only FLIP transitions).
-- **Resize Stability:** Use a stable `LayoutGroup id` per grid so resizing smoothly transitions columns without distorting typography, flickering, overflowing horizontally, or replaying entrance animations.
-- **Accessibility:** Strictly honour `prefers-reduced-motion: reduce`, single `<h1>` per route, `:focus-visible` outlines, skip-to-content link, and keyboard-accessible interactive controls and maps.
+## Standardized Motion & Interaction Architecture
+- **Single Motion Source (`lib/motion.ts`):** Centralize easing curves (`EASE_FLUID`, `EASE_CINEMATIC`, `EASE_BLUR`, `EASE_SWEEP`), springs (`SPRING_CARD`), and duration tokens (`micro` 120–180ms, `layout` 150–220ms, `reveal` 250–600ms, `hero` ~0.9s, `highlightMs` ~2.5s).
+- **Combine Entrance + Responsive FLIP Motion:** Preserve hero clip-path reveals, blur-resolution viewport entrances, section-heading `RevealSweep` streaks, cursor-reactive project-card lighting, spring card hovers, subtle 2–3s navigation destination highlighting (`lib/sectionHighlight.ts` + `SectionDestinationHighlight.tsx`), and floating `ScrollToTop.tsx` alongside `MotionProvider` (`reducedMotion="user"`) and `ResponsiveGrid`/`ResponsiveItem` (`layout="position"` translate3d-only FLIP transitions with a stable `LayoutGroup id`).
+- **Resize Stability & Accessibility:** Resizing must smoothly reposition columns without distorting typography, flickering, overflowing horizontally, or replaying entrance animations. Strictly honour `prefers-reduced-motion: reduce`, single `<h1>` per route, `:focus-visible` outlines, skip-to-content link, and keyboard-accessible interactive controls and maps.
 
 ## Content Integrity, Tone & Privacy Rules
 - Use **Canadian English** (`neighbourhood`, `résumé`, `normalised`, `standardised`, `modelling`, `analysed`, `catalogue`) and concise, natural copy free of AI buzzwords.
@@ -33,7 +34,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Keep `/projects/toronto-road-safety` as the canonical URL with a permanent redirect from `/projects/toronto-collisions`. Sync validated data via `scripts/sync-road-safety-data.mjs` from `Bradramnarinesingh/toronto-road-safety-analytics` and give collective credit to the U of T GGR381 student group without naming individual members.
 - Maintain spreadsheet-formula-injection neutralization (`sanitizeCsvCell`) on any CSV export.
 
-## Quality & Testing Gates
+## Quality, Testing & Deployment Workflow
 Before pushing changes to a feature branch, run and verify:
 1. `npm run lint`
 2. `npm run typecheck`
@@ -42,12 +43,14 @@ Before pushing changes to a feature branch, run and verify:
 5. `node tests/e2e/verify.mjs`
 6. `npm audit --omit=dev --audit-level=high`
 
-## Standard Update Workflow
+Standard workflow:
 1. Work on a descriptive feature branch from `master` (never push directly to `master`).
-2. Visually inspect changes across desktop, tablet, and mobile viewports before pushing.
-3. Run lint, typecheck, unit tests, production build, and browser verification.
-4. Commit meaningful milestones and push to the feature branch.
-5. Open or update a pull request against `master`, confirm CI passes, and wait for Brad's visual review before merging or changing production Vercel settings.
+2. Visually inspect desktop, tablet, and mobile viewports across browsers before pushing.
+3. Keep Vercel configured to **Root Directory `.`**, **Framework Preset `Next.js`**, and production branch `master` while preserving the existing Vercel project, `brad1.dev` domain, DNS, HTTPS, and Vercel Analytics.
+4. Confirm CI and Vercel preview pass and obtain visual approval before merging into `master`.
+
+## Project Roadmap (Future Enhancements — Do Not Implement Prematurely)
+- **Immersive Interactive Technical Case Studies:** Expand the individual project reports (`/projects/*`) in a dedicated future session into deeper interactive technical case studies featuring interactive architecture diagrams, runnable/explorable SQL query demonstrations, explorable findings, richer data comparisons, and visual storytelling—while keeping the homepage strictly minimalist and spacious.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 

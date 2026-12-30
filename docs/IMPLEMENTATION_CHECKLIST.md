@@ -13,15 +13,17 @@
 - [x] **M2 — Visual De-Cluttering & Editorial Hierarchy:** Replaced oversized stacked project panels, 7 boxed skill panels, corporate CTA box, hero metadata grid, and AI-verbose copy with a calm 5-section homepage (`Hero`, `Selected Work`, `About`, `Experience & Skills`, `Contact`) using Canadian English and discreet secondary work presentation.
 - [x] **M3 — Toronto Road Safety Analytics Full Sync:** Upgraded `scripts/sync-road-safety-data.mjs` and synced all validated exports from `Bradramnarinesingh/toronto-road-safety-analytics` into `public/data/toronto-road-safety/bundle.json` (158 neighbourhoods, 158 simplified GeoJSON polygons, annual/monthly/day-of-week/hourly trends, rank reversals, and S1/S4/J2 spatial QA audit). Corrected CRS to `EPSG:26917` and population rate to per 1,000 residents. Unified the choropleth metric switcher, added side-by-side comparison, and preserved collective U of T GGR381 attribution and `/projects/toronto-collisions` → `/projects/toronto-road-safety` permanent redirect.
 - [x] **M4 — Case Studies & Résumé Refinement:** Placed interactive demonstrations prominently first on every case study (`/projects/toronto-road-safety`, `/projects/inventory-management`, `/projects/news-credibility-classifier`, `/projects/housing-price-prediction`), moved architecture/SQL/audits into calm expandable `.disclosure` blocks, fixed React 19 SVG `<title>` hydration mismatch in `HousingExplorer`, and aligned `/resume` (with print styles and phone-free PDF).
-- [x] **M5 — Motion, Accessibility & Visual QA:** Preserved `MotionProvider` + stable-`LayoutGroup` `ResponsiveGrid` FLIP transitions, WCAG 2.2 AA contrast, reduced-motion compliance, and full Playwright verification across desktop (`1440px`), tablet (`768px`), and mobile (`390px`) viewports.
+- [x] **M5 — Motion, Accessibility & Visual QA:** Centralized motion tokens in `lib/motion.ts`, preserved `MotionProvider` + stable-`LayoutGroup` `ResponsiveGrid` FLIP transitions, added 2.5s navigation destination highlighting (`lib/sectionHighlight.ts`, `SectionDestinationHighlight.tsx`), minimalist floating `ScrollToTop.tsx`, iOS Safari transparent toolbar refinements (unmounted closed `.nav-mobile`, omitted `<meta name="theme-color">`, `100lvh` ambient layers, transparent mobile scroll header, iOS-only `.safari-toolbar-sentinel`), tightened mobile section rhythm, WCAG 2.2 AA contrast, reduced-motion compliance, and cross-browser Playwright verification (Chromium, Firefox, WebKit).
+
+---
+
+## Future Roadmap (Dedicated Follow-Up Session)
+
+- [ ] **Immersive Interactive Technical Case Studies:** Expand `/projects/*` with interactive architecture diagrams, runnable/explorable SQL query demonstrations, deeper data comparisons, and visual storytelling while keeping the homepage minimalist and spacious.
 
 ---
 
 ## Pre-Production Coordination Notes
 
-1. **Vercel Root Directory Migration (`portfolio-website` → `brad1.dev`):**
-   - Current Vercel setting: `Root Directory: brad-portfolio`, `Framework Preset: Create React App`.
-   - Do **not** switch before merging PR #5 (otherwise `master` deployments would fail).
-   - Coordinate switching **Root Directory** to `.` (empty) and **Framework Preset** to **Next.js** immediately when merging `redesign/portfolio-2027` into `master`. Preserve existing project, `brad1.dev` domain, DNS, HTTPS, and Vercel Analytics.
-2. **Production Approval Gate:**
-   - PR #5 remains unmerged until Brad reviews the visual preview and approves production deployment.
+1. **Vercel Configuration Verified:** `portfolio-website` (`brad1.dev`) is configured with `Root Directory: .`, `Framework Preset: Next.js`, and production branch `master`.
+2. **Final Approval Gate:** Verify iPhone iOS Safari live preview appearance and GitHub Actions CI before merging PR #5 into `master`.

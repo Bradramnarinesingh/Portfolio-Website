@@ -170,11 +170,54 @@ async function run() {
       assert.deepEqual(resizeErrors, [], `Errors during resize test: ${resizeErrors.join("; ")}`);
       await resizeCtx.close();
 
+      // Interactive tests: Desktop navigation section highlighting (including repeated click),
+      // cross-page return highlighting, scroll-to-top button, and back/forward history
+      const navCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const navPage = await navCtx.newPage();
+      await navPage.goto(BASE_URL, { waitUntil: "networkidle" });
+
+      // Scroll-to-top button must not be mounted near top of page
+      assert.equal(await navPage.getByRole("button", { name: "Scroll to top" }).count(), 0);
+
+      // Click Contact nav link -> highlight triggers & hash updates
+      await navPage.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Contact" }).click();
+      await navPage.locator("#contact[data-highlighted='true']").waitFor({ state: "visible", timeout: 2500 });
+      assert.equal(await navPage.evaluate(() => window.location.hash), "#contact");
+
+      // Scroll-to-top button appears when scrolled down and smoothly returns to top
+      const scrollTopBtn = navPage.getByRole("button", { name: "Scroll to top" });
+      await scrollTopBtn.waitFor({ state: "visible" });
+      await scrollTopBtn.click();
+      await navPage.waitForFunction(() => window.scrollY < 40, { timeout: 3000 });
+      await scrollTopBtn.waitFor({ state: "detached" });
+
+      // Repeated click on Work restarts highlight cleanly
+      const workLink = navPage.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Work" });
+      await workLink.click();
+      await navPage.locator("#work[data-highlighted='true']").waitFor({ state: "visible", timeout: 2500 });
+      await navPage.waitForTimeout(2700);
+      assert.equal(await navPage.locator("#work").getAttribute("data-highlighted"), "false");
+      await workLink.click();
+      await navPage.locator("#work[data-highlighted='true']").waitFor({ state: "visible", timeout: 2500 });
+
+      // Cross-page navigation from project page back to homepage section triggers highlight
+      await navPage.goto(`${BASE_URL}/projects/toronto-road-safety`, { waitUntil: "networkidle" });
+      await navPage.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "About" }).click();
+      await navPage.waitForURL("**/#about");
+      await navPage.locator("#about[data-highlighted='true']").waitFor({ state: "visible", timeout: 2500 });
+      await navCtx.close();
+
       // Interactive tests: Mobile navigation unmounted when closed, animated mount/unmount,
-      // Escape close, route-change auto-close, and Safari toolbar sentinel presence
+      // Escape close, transparent mobile header on scroll, route-change auto-close,
+      // scroll-to-top hiding while menu open, and Safari toolbar sentinel presence
       const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const mobilePage = await mobileCtx.newPage();
       await mobilePage.goto(BASE_URL, { waitUntil: "networkidle" });
+      assert.equal(
+        await mobilePage.locator("meta[name='theme-color']").count(),
+        0,
+        "meta[name=theme-color] should be omitted so Safari never paints a dark theme-color strip"
+      );
       assert.equal(
         await mobilePage.locator("#mobile-nav-drawer").count(),
         0,
@@ -185,8 +228,20 @@ async function run() {
         1,
         "Expected iOS Safari transparent bottom toolbar sentinel"
       );
+
+      // Scroll down on mobile and confirm full-width header background stays completely transparent
+      await mobilePage.evaluate(() => window.scrollTo(0, 900));
+      await mobilePage.waitForTimeout(250);
+      const mobileHeaderBg = await mobilePage.evaluate(() =>
+        window.getComputedStyle(document.querySelector(".site-header")).backgroundColor
+      );
+      assert.equal(mobileHeaderBg, "rgba(0, 0, 0, 0)", "Mobile site-header must stay transparent on scroll");
+      await mobilePage.getByRole("button", { name: "Scroll to top" }).waitFor({ state: "visible" });
+
+      // Opening mobile menu hides scroll-to-top button and mounts drawer
       await mobilePage.getByRole("button", { name: "Open navigation menu" }).click();
       await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "visible" });
+      await mobilePage.getByRole("button", { name: "Scroll to top" }).waitFor({ state: "detached" });
       await mobilePage.keyboard.press("Escape");
       await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "detached" });
 
