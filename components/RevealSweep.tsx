@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { DURATION, EASE_SWEEP } from "@/lib/motion";
 
 /**
  * A single horizontal light streak that sweeps across a section label
@@ -12,9 +13,9 @@ export function RevealSweep({ delay = 0.28 }: { delay?: number }) {
       initial={{ x: "-110%", opacity: 0 }}
       whileInView={{ x: "110%", opacity: [0, 0.85, 0] }}
       transition={{
-        duration: 0.75,
+        duration: DURATION.sweep,
         delay,
-        ease: [0.4, 0, 0.2, 1],
+        ease: EASE_SWEEP,
       }}
       viewport={{ once: true }}
       aria-hidden="true"

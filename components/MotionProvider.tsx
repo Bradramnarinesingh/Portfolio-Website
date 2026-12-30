@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
+import { DURATION, EASE_FLUID, FLUID_LAYOUT_TRANSITION } from "@/lib/motion";
 
 export type BreakpointBand = "xs" | "sm" | "md" | "lg" | "xl";
 
@@ -20,14 +21,7 @@ function readBreakpointBand(): BreakpointBand {
   return "xs";
 }
 
-export const FLUID_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-export const FLUID_LAYOUT_TRANSITION = {
-  layout: {
-    duration: 0.19,
-    ease: FLUID_EASE,
-  },
-} as const;
+export { EASE_FLUID as FLUID_EASE, FLUID_LAYOUT_TRANSITION };
 
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   const [band, setBand] = useState<BreakpointBand>("lg");
@@ -58,7 +52,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig
       reducedMotion="user"
-      transition={{ duration: 0.19, ease: FLUID_EASE }}
+      transition={{ duration: DURATION.layout, ease: EASE_FLUID }}
     >
       <BreakpointContext.Provider value={band}>
         {children}
