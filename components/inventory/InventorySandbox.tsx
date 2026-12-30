@@ -1,0 +1,774 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  INITIAL_SYNTHETIC_INVENTORY,
+  SAMPLE_IMPORT_CSV,
+  exportInventoryToSafeCsv,
+  findCatalogDuplicates,
+  getStockStatus,
+  previewCsvImport,
+  validateInventoryCandidate,
+  type CsvImportRowResult,
+  type InventoryItem,
+  type StockStatus,
+} from "@/lib/inventory";
+
+const STORAGE_KEY = "brad1_portfolio_inventory_sandbox_v1";
+
+interface FormState {
+  sku: string;
+  barcode: string;
+  name: string;
+  category: string;
+  supplier: string;
+  location: InventoryItem["location"];
+  unitPrice: string;
+  quantity: string;
+  reorderPoint: string;
+}
+
+const EMPTY_FORM: FormState = {
+  sku: "",
+  barcode: "",
+  name: "",
+  category: "Cabinet Hardware",
+  supplier: "Northstar Metals",
+  location: "North Depot",
+  unitPrice: "12.50",
+  quantity: "25",
+  reorderPoint: "10",
+};
+
+export function InventorySandbox() {
+  const [items, setItems] = useState<InventoryItem[]>([...INITIAL_SYNTHETIC_INVENTORY]);
+  const [hydrated, setHydrated] = useState(false);
+
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [supplierFilter, setSupplierFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | StockStatus>("all");
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [formErrors, setFormErrors] = useState<string[]>([]);
+  const [feedback, setFeedback] = useState<string>("");
+
+  const [csvInput, setCsvInput] = useState("");
+  const [csvPreview, setCsvPreview] = useState<CsvImportRowResult[] | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as InventoryItem[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setItems(parsed);
+        }
+      }
+    } catch {
+      // Ignore corrupt storage and retain synthetic defaults
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Storage quota or private mode; keep in-memory state
+    }
+  }, [items, hydrated]);
+
+  const categories = useMemo(
+    () => Array.from(new Set(items.map((item) => item.category))).sort(),
+    [items]
+  );
+  const suppliers = useMemo(
+    () => Array.from(new Set(items.map((item) => item.supplier))).sort(),
+    [items]
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((item) => {
+      if (categoryFilter !== "all" && item.category !== categoryFilter) return false;
+      if (supplierFilter !== "all" && item.supplier !== supplierFilter) return false;
+      if (statusFilter !== "all" && getStockStatus(item) !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        item.sku.toLowerCase().includes(q) ||
+        item.barcode.includes(q) ||
+        item.name.toLowerCase().includes(q) ||
+        item.supplier.toLowerCase().includes(q)
+      );
+    });
+  }, [items, search, categoryFilter, supplierFilter, statusFilter]);
+
+  const summary = useMemo(() => {
+    const totalUnits = items.reduce((acc, item) => acc + item.quantity, 0);
+    const totalValue = items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
+    const lowStockCount = items.filter((item) => getStockStatus(item) === "low_stock").length;
+    const outOfStockCount = items.filter((item) => getStockStatus(item) === "out_of_stock").length;
+    return { totalUnits, totalValue, lowStockCount, outOfStockCount };
+  }, [items]);
+
+  const duplicates = useMemo(() => findCatalogDuplicates(items), [items]);
+
+  function openCreateForm() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setFormErrors([]);
+    setFormOpen(true);
+  }
+
+  function openEditForm(item: InventoryItem) {
+    setEditingId(item.id);
+    setForm({
+      sku: item.sku,
+      barcode: item.barcode,
+      name: item.name,
+      category: item.category,
+      supplier: item.supplier,
+      location: item.location,
+      unitPrice: String(item.unitPrice),
+      quantity: String(item.quantity),
+      reorderPoint: String(item.reorderPoint),
+    });
+    setFormErrors([]);
+    setFormOpen(true);
+  }
+
+  function handleSaveProduct(event: React.FormEvent) {
+    event.preventDefault();
+    const candidate: Omit<InventoryItem, "id"> = {
+      sku: form.sku.trim().toUpperCase(),
+      barcode: form.barcode.trim(),
+      name: form.name.trim(),
+      category: form.category.trim(),
+      supplier: form.supplier.trim(),
+      location: form.location,
+      unitPrice: Number(form.unitPrice),
+      quantity: Number(form.quantity),
+      reorderPoint: Number(form.reorderPoint),
+    };
+
+    const result = validateInventoryCandidate(candidate, items, editingId ?? undefined);
+    if (!result.valid) {
+      setFormErrors(result.errors);
+      return;
+    }
+
+    if (editingId) {
+      setItems((prev) =>
+        prev.map((item) => (item.id === editingId ? { ...candidate, id: editingId } : item))
+      );
+      setFeedback(`Updated ${candidate.sku}.`);
+    } else {
+      const nextId = `inv-${Date.now()}`;
+      setItems((prev) => [{ ...candidate, id: nextId }, ...prev]);
+      setFeedback(`Added ${candidate.sku} to local sandbox catalog.`);
+    }
+
+    setFormOpen(false);
+    setEditingId(null);
+    setFormErrors([]);
+  }
+
+  function adjustQuantity(id: string, delta: number) {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, quantity: Math.max(0, item.quantity + delta) } : item
+      )
+    );
+  }
+
+  function deleteProduct(id: string, sku: string) {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+    setFeedback(`Removed ${sku} from local sandbox.`);
+  }
+
+  function handlePreviewCsv() {
+    const preview = previewCsvImport(csvInput, items);
+    setCsvPreview(preview);
+  }
+
+  function handleCommitValidCsv() {
+    if (!csvPreview) return;
+    const validRows = csvPreview.filter((row) => row.item && row.errors.length === 0);
+    if (validRows.length === 0) return;
+
+    const newItems: InventoryItem[] = validRows.map((row, idx) => ({
+      ...row.item!,
+      id: `csv-${Date.now()}-${idx}`,
+    }));
+    setItems((prev) => [...newItems, ...prev]);
+    setCsvInput("");
+    setCsvPreview(null);
+    setFeedback(`Imported ${newItems.length} validated product record(s) from CSV.`);
+  }
+
+  function handleDownloadCsv() {
+    const csv = exportInventoryToSafeCsv(items);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "synthetic-inventory-export.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+    setFeedback("Exported spreadsheet-formula-safe CSV.");
+  }
+
+  function handleResetDemo() {
+    setItems([...INITIAL_SYNTHETIC_INVENTORY]);
+    setSearch("");
+    setCategoryFilter("all");
+    setSupplierFilter("all");
+    setStatusFilter("all");
+    setFormOpen(false);
+    setCsvInput("");
+    setCsvPreview(null);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setFeedback("Reset sandbox catalog to synthetic defaults.");
+  }
+
+  return (
+    <section id="sandbox" aria-labelledby="sandbox-heading" className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <span className="section-kicker">Interactive Client-Side Sandbox</span>
+          <h2 id="sandbox-heading" className="section-heading">
+            Live Inventory &amp; CSV Validation Workspace
+          </h2>
+          <p className="section-lead">
+            Runs strictly inside your browser (<code className="text-xs">localStorage</code>) with
+            synthetic retail data—no shared production database is modified and no employer data is
+            used.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={openCreateForm} className="btn btn--primary btn--sm">
+            + Add product
+          </button>
+          <button type="button" onClick={handleDownloadCsv} className="btn btn--secondary btn--sm">
+            Export safe CSV
+          </button>
+          <button type="button" onClick={handleResetDemo} className="btn btn--ghost btn--sm">
+            Reset demo data
+          </button>
+        </div>
+      </div>
+
+      {/* Live status feedback */}
+      <div role="status" aria-live="polite" className="min-h-[1.25rem]">
+        {feedback && (
+          <p className="m-0 font-mono text-xs text-[var(--status-ok)]">{feedback}</p>
+        )}
+      </div>
+
+      {/* Summary Statistics */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="panel p-4">
+          <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            Active SKUs
+          </p>
+          <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
+            {items.length}
+          </p>
+        </div>
+        <div className="panel p-4">
+          <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            Units On Hand
+          </p>
+          <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
+            {summary.totalUnits.toLocaleString()}
+          </p>
+        </div>
+        <div className="panel p-4">
+          <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            Catalog Value
+          </p>
+          <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
+            ${summary.totalValue.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </p>
+        </div>
+        <div className="panel p-4">
+          <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            Stock Alerts
+          </p>
+          <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--status-warn)]">
+            {summary.lowStockCount + summary.outOfStockCount}
+            <span className="ml-2 text-xs font-normal text-[var(--text-muted)]">
+              ({summary.outOfStockCount} out · {summary.lowStockCount} low)
+            </span>
+          </p>
+        </div>
+      </div>
+
+      {/* Duplicate Scanner Notice */}
+      {(duplicates.duplicateSkus.length > 0 || duplicates.duplicateBarcodes.length > 0) && (
+        <div className="rounded-lg border border-[var(--status-danger)]/50 bg-[var(--status-danger-soft)] p-4 text-xs text-[var(--text-primary)]">
+          <strong className="font-mono uppercase text-[var(--status-danger)] mr-2">
+            Duplicate Conflict Detected:
+          </strong>
+          SKUs: {duplicates.duplicateSkus.join(", ") || "none"} · Barcodes:{" "}
+          {duplicates.duplicateBarcodes.join(", ") || "none"}
+        </div>
+      )}
+
+      {/* Create / Edit Product Form */}
+      {formOpen && (
+        <form onSubmit={handleSaveProduct} className="panel p-6 space-y-4" aria-label="Product editor form">
+          <div className="flex items-center justify-between">
+            <h3 className="m-0 text-base font-semibold text-[var(--text-primary)]">
+              {editingId ? "Edit Product Record" : "Add Synthetic Product Record"}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setFormOpen(false)}
+              className="btn btn--ghost btn--sm"
+            >
+              Cancel
+            </button>
+          </div>
+
+          {formErrors.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-md border border-[var(--status-danger)]/50 bg-[var(--status-danger-soft)] p-3 text-xs space-y-1"
+            >
+              {formErrors.map((err) => (
+                <p key={err} className="m-0 text-[var(--text-primary)]">
+                  • {err}
+                </p>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label htmlFor="inv-sku" className="block text-xs text-[var(--text-secondary)] mb-1">
+                SKU (uppercase, e.g. HDW-1099-STL)
+              </label>
+              <input
+                id="inv-sku"
+                className="field-input font-mono"
+                value={form.sku}
+                onChange={(e) => setForm({ ...form, sku: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="inv-barcode" className="block text-xs text-[var(--text-secondary)] mb-1">
+                Barcode (8, 12, or 13 digits)
+              </label>
+              <input
+                id="inv-barcode"
+                className="field-input font-mono"
+                value={form.barcode}
+                onChange={(e) => setForm({ ...form, barcode: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="inv-name" className="block text-xs text-[var(--text-secondary)] mb-1">
+                Product Name
+              </label>
+              <input
+                id="inv-name"
+                className="field-input"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="inv-category" className="block text-xs text-[var(--text-secondary)] mb-1">
+                Category
+              </label>
+              <input
+                id="inv-category"
+                className="field-input"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="inv-supplier" className="block text-xs text-[var(--text-secondary)] mb-1">
+                Supplier
+              </label>
+              <input
+                id="inv-supplier"
+                className="field-input"
+                value={form.supplier}
+                onChange={(e) => setForm({ ...form, supplier: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="inv-location" className="block text-xs text-[var(--text-secondary)] mb-1">
+                Retail Location
+              </label>
+              <select
+                id="inv-location"
+                className="field-select"
+                value={form.location}
+                onChange={(e) =>
+                  setForm({ ...form, location: e.target.value as InventoryItem["location"] })
+                }
+              >
+                <option value="North Depot">North Depot</option>
+                <option value="South Showroom">South Showroom</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="inv-price" className="block text-xs text-[var(--text-secondary)] mb-1">
+                Unit Price (CAD)
+              </label>
+              <input
+                id="inv-price"
+                type="number"
+                step="0.01"
+                min="0"
+                className="field-input font-mono"
+                value={form.unitPrice}
+                onChange={(e) => setForm({ ...form, unitPrice: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="inv-qty" className="block text-xs text-[var(--text-secondary)] mb-1">
+                Quantity On Hand
+              </label>
+              <input
+                id="inv-qty"
+                type="number"
+                step="1"
+                min="0"
+                className="field-input font-mono"
+                value={form.quantity}
+                onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="inv-reorder" className="block text-xs text-[var(--text-secondary)] mb-1">
+                Reorder Threshold
+              </label>
+              <input
+                id="inv-reorder"
+                type="number"
+                step="1"
+                min="0"
+                className="field-input font-mono"
+                value={form.reorderPoint}
+                onChange={(e) => setForm({ ...form, reorderPoint: e.target.value })}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="submit" className="btn btn--primary btn--sm">
+              {editingId ? "Save changes" : "Create product"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Search & Filter Bar */}
+      <div className="panel p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label htmlFor="inv-search" className="sr-only">
+            Search products by SKU, barcode, name, or supplier
+          </label>
+          <input
+            id="inv-search"
+            type="search"
+            className="field-input"
+            placeholder="Search SKU, barcode, product..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="inv-cat-filter" className="sr-only">
+            Filter by category
+          </label>
+          <select
+            id="inv-cat-filter"
+            className="field-select"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+          >
+            <option value="all">All categories</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="inv-sup-filter" className="sr-only">
+            Filter by supplier
+          </label>
+          <select
+            id="inv-sup-filter"
+            className="field-select"
+            value={supplierFilter}
+            onChange={(e) => setSupplierFilter(e.target.value)}
+          >
+            <option value="all">All suppliers</option>
+            {suppliers.map((sup) => (
+              <option key={sup} value={sup}>
+                {sup}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="inv-status-filter" className="sr-only">
+            Filter by stock status
+          </label>
+          <select
+            id="inv-status-filter"
+            className="field-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as "all" | StockStatus)}
+          >
+            <option value="all">All stock states</option>
+            <option value="in_stock">In Stock</option>
+            <option value="low_stock">Low Stock</option>
+            <option value="out_of_stock">Out of Stock</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Product Catalog Table */}
+      <div className="data-table-wrap">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th scope="col">SKU &amp; Barcode</th>
+              <th scope="col">Product</th>
+              <th scope="col">Supplier &amp; Location</th>
+              <th scope="col">Price</th>
+              <th scope="col">Stock</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredItems.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="text-center py-8 text-xs text-[var(--text-muted)]">
+                  No products match the current filters. Try clearing your search or resetting demo
+                  data.
+                </td>
+              </tr>
+            ) : (
+              filteredItems.map((item) => {
+                const status = getStockStatus(item);
+                const statusLabel =
+                  status === "out_of_stock"
+                    ? "Out of Stock"
+                    : status === "low_stock"
+                      ? "Low Stock"
+                      : "In Stock";
+                const statusColor =
+                  status === "out_of_stock"
+                    ? "var(--status-danger)"
+                    : status === "low_stock"
+                      ? "var(--status-warn)"
+                      : "var(--status-ok)";
+
+                return (
+                  <tr key={item.id}>
+                    <td>
+                      <div className="font-mono text-xs text-[var(--accent-strong)]">{item.sku}</div>
+                      <div className="font-mono text-[11px] text-[var(--text-muted)]">
+                        {item.barcode}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="font-medium text-[var(--text-primary)]">{item.name}</div>
+                      <div className="text-xs text-[var(--text-muted)]">{item.category}</div>
+                    </td>
+                    <td>
+                      <div className="text-xs text-[var(--text-secondary)]">{item.supplier}</div>
+                      <div className="font-mono text-[11px] text-[var(--text-muted)]">
+                        {item.location}
+                      </div>
+                    </td>
+                    <td className="font-mono text-xs text-[var(--text-primary)]">
+                      ${item.unitPrice.toFixed(2)}
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-1.5 font-mono text-xs">
+                        <button
+                          type="button"
+                          onClick={() => adjustQuantity(item.id, -1)}
+                          aria-label={`Decrease quantity for ${item.sku}`}
+                          className="h-6 w-6 rounded border border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                        >
+                          −
+                        </button>
+                        <span className="min-w-[2rem] text-center text-[var(--text-primary)]">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => adjustQuantity(item.id, 1)}
+                          aria-label={`Increase quantity for ${item.sku}`}
+                          className="h-6 w-6 rounded border border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <div className="mt-1 font-mono text-[11px]" style={{ color: statusColor }}>
+                        ● {statusLabel} (min {item.reorderPoint})
+                      </div>
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditForm(item)}
+                          className="btn btn--ghost btn--sm"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteProduct(item.id, item.sku)}
+                          className="btn btn--ghost btn--sm text-[var(--status-danger)]"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* CSV Import Dry-Run Validator */}
+      <div className="panel p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="m-0 text-base font-semibold text-[var(--text-primary)]">
+              CSV Batch Import Validator (Dry-Run Preview)
+            </h3>
+            <p className="m-0 mt-1 text-xs text-[var(--text-muted)]">
+              Validates SKU format, 8/12/13-digit barcodes, duplicate collisions, and numeric bounds
+              before committing rows to the catalog.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setCsvInput(SAMPLE_IMPORT_CSV);
+              setCsvPreview(null);
+            }}
+            className="btn btn--secondary btn--sm"
+          >
+            Load sample CSV (2 valid, 2 invalid)
+          </button>
+        </div>
+
+        <div>
+          <label htmlFor="csv-import-textarea" className="sr-only">
+            Paste CSV rows for import validation
+          </label>
+          <textarea
+            id="csv-import-textarea"
+            rows={5}
+            value={csvInput}
+            onChange={(e) => setCsvInput(e.target.value)}
+            placeholder="sku,barcode,name,category,supplier,location,unitPrice,quantity,reorderPoint"
+            className="field-input font-mono text-xs leading-relaxed"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handlePreviewCsv}
+            disabled={!csvInput.trim()}
+            className="btn btn--accent btn--sm disabled:opacity-50"
+          >
+            Validate CSV rows
+          </button>
+          {csvPreview && csvPreview.some((r) => r.errors.length === 0) && (
+            <button
+              type="button"
+              onClick={handleCommitValidCsv}
+              className="btn btn--primary btn--sm"
+            >
+              Import {csvPreview.filter((r) => r.errors.length === 0).length} valid row(s)
+            </button>
+          )}
+        </div>
+
+        {csvPreview && (
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Line</th>
+                  <th scope="col">SKU</th>
+                  <th scope="col">Validation Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {csvPreview.map((row) => (
+                  <tr key={`${row.lineNumber}-${row.rawSku}`}>
+                    <td className="font-mono text-xs">#{row.lineNumber}</td>
+                    <td className="font-mono text-xs text-[var(--text-primary)]">
+                      {row.rawSku || "—"}
+                    </td>
+                    <td className="text-xs">
+                      {row.errors.length === 0 ? (
+                        <span className="font-mono text-[var(--status-ok)]">
+                          Valid — ready to import
+                        </span>
+                      ) : (
+                        <span className="text-[var(--status-danger)]">
+                          {row.errors.join(" ")}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
