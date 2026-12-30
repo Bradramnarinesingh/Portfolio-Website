@@ -113,6 +113,8 @@ export default function RootLayout({
 
         <MotionProvider>{children}</MotionProvider>
         {process.env.VERCEL === "1" ? <Analytics /> : null}
+        {/* Narrowly scoped iOS Safari bottom toolbar transparency sentinel */}
+        <div className="safari-toolbar-sentinel" aria-hidden="true" />
       </body>
     </html>
   );

@@ -9,7 +9,7 @@ export function Footer() {
       style={{
         borderTop: "1px solid var(--border)",
         paddingTop: "2rem",
-        paddingBottom: "2.5rem",
+        paddingBottom: "calc(2.5rem + env(safe-area-inset-bottom, 0px))",
       }}
     >
       <div

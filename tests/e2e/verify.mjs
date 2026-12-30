@@ -170,16 +170,32 @@ async function run() {
       assert.deepEqual(resizeErrors, [], `Errors during resize test: ${resizeErrors.join("; ")}`);
       await resizeCtx.close();
 
-      // Interactive tests: Mobile navigation open & Escape close
+      // Interactive tests: Mobile navigation unmounted when closed, animated mount/unmount,
+      // Escape close, route-change auto-close, and Safari toolbar sentinel presence
       const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const mobilePage = await mobileCtx.newPage();
       await mobilePage.goto(BASE_URL, { waitUntil: "networkidle" });
+      assert.equal(
+        await mobilePage.locator("#mobile-nav-drawer").count(),
+        0,
+        "Closed mobile navigation overlay must not remain mounted in the DOM"
+      );
+      assert.equal(
+        await mobilePage.locator(".safari-toolbar-sentinel").count(),
+        1,
+        "Expected iOS Safari transparent bottom toolbar sentinel"
+      );
       await mobilePage.getByRole("button", { name: "Open navigation menu" }).click();
-      const isOpen = await mobilePage.locator("#mobile-nav-drawer").getAttribute("data-open");
-      assert.equal(isOpen, "true", "Mobile navigation drawer should open");
+      await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "visible" });
       await mobilePage.keyboard.press("Escape");
-      const isClosed = await mobilePage.locator("#mobile-nav-drawer").getAttribute("data-open");
-      assert.equal(isClosed, "false", "Mobile navigation drawer should close on Escape");
+      await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "detached" });
+
+      // Open again and navigate to /resume to verify route change unmounts overlay cleanly
+      await mobilePage.getByRole("button", { name: "Open navigation menu" }).click();
+      await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "visible" });
+      await mobilePage.locator("#mobile-nav-drawer").getByRole("link", { name: /Résumé/ }).click();
+      await mobilePage.waitForURL("**/resume");
+      await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "detached" });
       await mobileCtx.close();
 
       // Interactive tests: Toronto Road Safety Analytics 158-neighbourhood choropleth & trends

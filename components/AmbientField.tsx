@@ -4,8 +4,9 @@ import { useEffect, useRef } from "react";
 
 /**
  * Flowing interference-wave contour canvas from the original brad1.dev identity.
- * Optimized to pause automatically when the tab is hidden or when the user
- * prefers reduced motion.
+ * Sized by CSS (`100lvh`) rather than inline `window.innerHeight` pixels so the
+ * atmospheric field extends seamlessly behind iOS Safari's dynamic toolbars,
+ * and pauses automatically when hidden or under reduced motion.
  */
 export function AmbientField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -26,16 +27,23 @@ export function AmbientField() {
 
     const setup = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
+      const rect = canvas.getBoundingClientRect();
+      const nextWidth = Math.max(1, Math.round(rect.width || window.innerWidth));
+      const nextHeight = Math.max(1, Math.round(rect.height || window.innerHeight));
+
+      if (nextWidth === width && nextHeight === height) {
+        return;
+      }
+
+      width = nextWidth;
+      height = nextHeight;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
     const draw = () => {
+      if (width <= 0 || height <= 0) return;
       ctx.clearRect(0, 0, width, height);
 
       const N = 18;
@@ -94,7 +102,7 @@ export function AmbientField() {
       if (reducedMotionQuery.matches) {
         stop();
         setup();
-        draw(); // Render a single calm static frame when reduced motion is enabled
+        draw();
         return;
       }
       if (document.hidden) {
@@ -115,29 +123,26 @@ export function AmbientField() {
     setup();
     syncRunningState();
 
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    resizeObserver?.observe(canvas);
+
     window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("orientationchange", onResize, { passive: true });
+    window.visualViewport?.addEventListener("resize", onResize, { passive: true });
     document.addEventListener("visibilitychange", syncRunningState);
     reducedMotionQuery.addEventListener("change", syncRunningState);
 
     return () => {
       stop();
+      resizeObserver?.disconnect();
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", syncRunningState);
       reducedMotionQuery.removeEventListener("change", syncRunningState);
     };
   }, []);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="ambient-field"
-      style={{
-        position: "fixed",
-        inset: 0,
-        pointerEvents: "none",
-        zIndex: 0,
-      }}
-    />
-  );
+  return <canvas ref={canvasRef} aria-hidden="true" className="ambient-field" />;
 }
