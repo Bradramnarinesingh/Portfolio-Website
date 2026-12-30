@@ -1,21 +1,19 @@
 import Link from "next/link";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
-import { ArrowLeftIcon, ArrowUpRightIcon } from "@/components/Icons";
 import { siteConfig, type ProjectSummary } from "@/content/portfolio";
 
 interface CaseStudyShellProps {
   project: ProjectSummary;
-  originNote: string;
   children: React.ReactNode;
 }
 
-export function CaseStudyShell({ project, originNote, children }: CaseStudyShellProps) {
+export function CaseStudyShell({ project, children }: CaseStudyShellProps) {
   const creativeWorkJsonLd = {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
     name: project.title,
-    description: project.problemStatement,
+    description: project.shortDescription,
     url: `${siteConfig.siteUrl}${project.caseStudyPath}`,
     author: {
       "@type": "Person",
@@ -32,59 +30,76 @@ export function CaseStudyShell({ project, originNote, children }: CaseStudyShell
         dangerouslySetInnerHTML={{ __html: JSON.stringify(creativeWorkJsonLd) }}
       />
       <Navigation />
-      <main id="main-content" className="py-10 sm:py-14">
-        <div className="container">
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-            <Link href="/#work" className="btn btn--ghost btn--sm">
-              <ArrowLeftIcon />
-              All selected work
+      <main
+        id="main-content"
+        style={{
+          paddingTop: "calc(var(--nav-total) + 2.75rem)",
+          paddingBottom: "6rem",
+        }}
+      >
+        <div className="section-inner">
+          <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
+            <Link
+              href="/#work"
+              className="link-arrow"
+              style={{
+                fontFamily: "var(--font-geist-mono), monospace",
+                fontSize: "0.75rem",
+                letterSpacing: "0.04em",
+              }}
+            >
+              <span aria-hidden="true">←</span> Selected Work
             </Link>
-            <div className="flex flex-wrap items-center gap-2.5">
-              {project.githubUrl && (
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn--secondary btn--sm"
-                >
-                  GitHub Repository
-                  <ArrowUpRightIcon />
-                </a>
-              )}
-              <Link href={siteConfig.links.resumePage} className="btn btn--ghost btn--sm">
-                Resume
-              </Link>
-            </div>
+
+            {project.githubUrl && (
+              <a
+                href={project.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-ghost btn--sm"
+              >
+                Repository <span aria-hidden="true">↗</span>
+              </a>
+            )}
           </div>
 
-          <header className="pb-8 border-b border-[var(--border)]">
-            <p className="m-0 font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent)]">
-              Case Study {project.index} · {project.category}
-            </p>
-            <h1 className="m-0 mt-3 text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-[-0.03em] leading-[1.12] text-[var(--text-primary)]">
+          <header className="pb-9">
+            <h1
+              style={{
+                margin: 0,
+                fontSize: "clamp(2rem, 4.5vw, 3.25rem)",
+                fontWeight: 600,
+                letterSpacing: "-0.035em",
+                lineHeight: 1.08,
+                color: "var(--text-primary)",
+              }}
+            >
               {project.title}
             </h1>
-            <p className="m-0 mt-3 max-w-3xl text-base sm:text-lg leading-relaxed text-[var(--text-secondary)]">
+            <p
+              style={{
+                margin: "1rem 0 0",
+                maxWidth: "60ch",
+                fontSize: "clamp(0.95rem, 1.6vw, 1.0625rem)",
+                lineHeight: 1.68,
+                color: "var(--text-secondary)",
+              }}
+            >
               {project.subtitle}
             </p>
 
             <div className="mt-5 flex flex-wrap gap-1.5">
               {project.stack.map((tech) => (
-                <span key={tech} className="tech-tag">
+                <span key={tech} className="tag">
                   {tech}
                 </span>
               ))}
             </div>
 
-            <div className="mt-6 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-              <strong className="font-mono uppercase tracking-wider text-[var(--text-primary)] mr-2">
-                Scope &amp; Provenance:
-              </strong>
-              {originNote}
-            </div>
+            <div className="hairline-divider mt-9" />
           </header>
 
-          <div className="mt-10 space-y-12">{children}</div>
+          <div className="space-y-12">{children}</div>
         </div>
       </main>
       <Footer />

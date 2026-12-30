@@ -13,7 +13,6 @@ import {
   type InventoryItem,
   type StockStatus,
 } from "@/lib/inventory";
-import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
 
 const STORAGE_KEY = "brad1_portfolio_inventory_sandbox_v1";
 const DEFAULT_ITEMS: InventoryItem[] = [...INITIAL_SYNTHETIC_INVENTORY];
@@ -217,7 +216,7 @@ export function InventorySandbox() {
     } else {
       const nextId = `inv-${Date.now()}`;
       updateItems((prev) => [{ ...candidate, id: nextId }, ...prev]);
-      setFeedback(`Added ${candidate.sku} to local sandbox catalog.`);
+      setFeedback(`Added ${candidate.sku} to local sandbox catalogue.`);
     }
 
     setFormOpen(false);
@@ -267,7 +266,7 @@ export function InventorySandbox() {
     link.download = "synthetic-inventory-export.csv";
     link.click();
     URL.revokeObjectURL(url);
-    setFeedback("Exported spreadsheet-formula-safe CSV.");
+    setFeedback("Exported formula-safe CSV.");
   }
 
   function handleResetDemo() {
@@ -279,30 +278,61 @@ export function InventorySandbox() {
     setFormOpen(false);
     setCsvInput("");
     setCsvPreview(null);
-    setFeedback("Reset sandbox catalog to synthetic defaults.");
+    setFeedback("Reset sandbox catalogue to synthetic defaults.");
   }
 
   return (
-    <section id="sandbox" aria-labelledby="sandbox-heading" className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <span className="section-kicker">Interactive Client-Side Sandbox</span>
-          <h2 id="sandbox-heading" className="section-heading">
-            Live Inventory &amp; CSV Validation Workspace
-          </h2>
-          <p className="section-lead">
-            Runs strictly inside your browser (<code className="text-xs">localStorage</code>) with
-            synthetic retail data—no shared production database is modified and no employer data is
-            used.
-          </p>
+    <section id="sandbox" aria-label="Interactive inventory sandbox" className="space-y-8">
+      {/* Typographic KPI strip + actions */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--border)]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-5 flex-1">
+          <div>
+            <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              Active SKUs
+            </p>
+            <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
+              {items.length}
+            </p>
+          </div>
+          <div>
+            <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              Units On Hand
+            </p>
+            <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
+              {summary.totalUnits.toLocaleString()}
+            </p>
+          </div>
+          <div>
+            <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              Catalogue Value
+            </p>
+            <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
+              $
+              {summary.totalValue.toLocaleString("en-CA", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </p>
+          </div>
+          <div>
+            <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              Stock Alerts
+            </p>
+            <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--status-warn)]">
+              {summary.lowStockCount + summary.outOfStockCount}
+              <span className="ml-1.5 text-xs font-normal text-[var(--text-muted)]">
+                ({summary.outOfStockCount} out · {summary.lowStockCount} low)
+              </span>
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 shrink-0">
           <button type="button" onClick={openCreateForm} className="btn btn--primary btn--sm">
             + Add product
           </button>
-          <button type="button" onClick={handleDownloadCsv} className="btn btn--secondary btn--sm">
-            Export safe CSV
+          <button type="button" onClick={handleDownloadCsv} className="btn btn--ghost btn--sm">
+            Export CSV
           </button>
           <button type="button" onClick={handleResetDemo} className="btn btn--ghost btn--sm">
             Reset demo data
@@ -310,57 +340,18 @@ export function InventorySandbox() {
         </div>
       </div>
 
-      {/* Live status feedback */}
-      <div role="status" aria-live="polite" className="min-h-[1.25rem]">
-        {feedback && (
-          <p className="m-0 font-mono text-xs text-[var(--status-ok)]">{feedback}</p>
-        )}
-      </div>
-
-      {/* Summary Statistics */}
-      <ResponsiveGrid id="inventory-kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <ResponsiveItem className="panel p-4">
-          <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            Active SKUs
-          </p>
-          <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
-            {items.length}
-          </p>
-        </ResponsiveItem>
-        <ResponsiveItem className="panel p-4">
-          <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            Units On Hand
-          </p>
-          <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
-            {summary.totalUnits.toLocaleString()}
-          </p>
-        </ResponsiveItem>
-        <ResponsiveItem className="panel p-4">
-          <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            Catalog Value
-          </p>
-          <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]">
-            ${summary.totalValue.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </p>
-        </ResponsiveItem>
-        <ResponsiveItem className="panel p-4">
-          <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            Stock Alerts
-          </p>
-          <p className="m-0 mt-1 font-mono text-2xl font-semibold text-[var(--status-warn)]">
-            {summary.lowStockCount + summary.outOfStockCount}
-            <span className="ml-2 text-xs font-normal text-[var(--text-muted)]">
-              ({summary.outOfStockCount} out · {summary.lowStockCount} low)
-            </span>
-          </p>
-        </ResponsiveItem>
-      </ResponsiveGrid>
+      {/* Status feedback */}
+      {feedback && (
+        <div role="status" aria-live="polite" className="font-mono text-xs text-[var(--status-ok)]">
+          {feedback}
+        </div>
+      )}
 
       {/* Duplicate Scanner Notice */}
       {(duplicates.duplicateSkus.length > 0 || duplicates.duplicateBarcodes.length > 0) && (
         <div className="rounded-lg border border-[var(--status-danger)]/50 bg-[var(--status-danger-soft)] p-4 text-xs text-[var(--text-primary)]">
           <strong className="font-mono uppercase text-[var(--status-danger)] mr-2">
-            Duplicate Conflict Detected:
+            Duplicate Conflict:
           </strong>
           SKUs: {duplicates.duplicateSkus.join(", ") || "none"} · Barcodes:{" "}
           {duplicates.duplicateBarcodes.join(", ") || "none"}
@@ -371,14 +362,10 @@ export function InventorySandbox() {
       {formOpen && (
         <form onSubmit={handleSaveProduct} className="panel p-6 space-y-4" aria-label="Product editor form">
           <div className="flex items-center justify-between">
-            <h3 className="m-0 text-base font-semibold text-[var(--text-primary)]">
-              {editingId ? "Edit Product Record" : "Add Synthetic Product Record"}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              className="btn btn--ghost btn--sm"
-            >
+            <h2 className="m-0 text-base font-semibold text-[var(--text-primary)]">
+              {editingId ? "Edit Product Record" : "Add Synthetic Product"}
+            </h2>
+            <button type="button" onClick={() => setFormOpen(false)} className="btn btn--ghost btn--sm">
               Cancel
             </button>
           </div>
@@ -399,7 +386,7 @@ export function InventorySandbox() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label htmlFor="inv-sku" className="block text-xs text-[var(--text-secondary)] mb-1">
-                SKU (uppercase, e.g. HDW-1099-STL)
+                SKU (e.g. HDW-1099-STL)
               </label>
               <input
                 id="inv-sku"
@@ -464,7 +451,7 @@ export function InventorySandbox() {
 
             <div>
               <label htmlFor="inv-location" className="block text-xs text-[var(--text-secondary)] mb-1">
-                Retail Location
+                Location
               </label>
               <select
                 id="inv-location"
@@ -536,8 +523,8 @@ export function InventorySandbox() {
         </form>
       )}
 
-      {/* Search & Filter Bar */}
-      <div className="panel p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Search & Filter Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
           <label htmlFor="inv-search" className="sr-only">
             Search products by SKU, barcode, name, or supplier
@@ -608,7 +595,7 @@ export function InventorySandbox() {
         </div>
       </div>
 
-      {/* Product Catalog Table */}
+      {/* Product Catalogue Table */}
       <div className="data-table-wrap">
         <table className="data-table">
           <thead>
@@ -625,8 +612,7 @@ export function InventorySandbox() {
             {filteredItems.length === 0 ? (
               <tr>
                 <td colSpan={6} className="text-center py-8 text-xs text-[var(--text-muted)]">
-                  No products match the current filters. Try clearing your search or resetting demo
-                  data.
+                  No products match the current filters.
                 </td>
               </tr>
             ) : (
@@ -672,7 +658,7 @@ export function InventorySandbox() {
                           type="button"
                           onClick={() => adjustQuantity(item.id, -1)}
                           aria-label={`Decrease quantity for ${item.sku}`}
-                          className="h-6 w-6 rounded border border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                          className="h-6 w-6 rounded border border-[var(--border)] bg-transparent text-[var(--text-primary)] hover:border-[var(--border-hover)] cursor-pointer"
                         >
                           −
                         </button>
@@ -683,7 +669,7 @@ export function InventorySandbox() {
                           type="button"
                           onClick={() => adjustQuantity(item.id, 1)}
                           aria-label={`Increase quantity for ${item.sku}`}
-                          className="h-6 w-6 rounded border border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                          className="h-6 w-6 rounded border border-[var(--border)] bg-transparent text-[var(--text-primary)] hover:border-[var(--border-hover)] cursor-pointer"
                         >
                           +
                         </button>
@@ -718,17 +704,14 @@ export function InventorySandbox() {
         </table>
       </div>
 
-      {/* CSV Import Dry-Run Validator */}
-      <div className="panel p-6 space-y-4">
+      {/* CSV Batch Import Dry-Run Validator */}
+      <div className="panel p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="m-0 text-base font-semibold text-[var(--text-primary)]">
-              CSV Batch Import Validator (Dry-Run Preview)
-            </h3>
-            <p className="m-0 mt-1 text-xs text-[var(--text-muted)]">
-              Validates SKU format, 8/12/13-digit barcodes, duplicate collisions, and numeric bounds
-              before committing rows to the catalog.
-            </p>
+            <span className="section-label">Batch Ingestion</span>
+            <h2 className="m-0 mt-1 text-base font-semibold text-[var(--text-primary)]">
+              CSV Dry-Run Import Validator
+            </h2>
           </div>
           <button
             type="button"
@@ -736,7 +719,7 @@ export function InventorySandbox() {
               setCsvInput(SAMPLE_IMPORT_CSV);
               setCsvPreview(null);
             }}
-            className="btn btn--secondary btn--sm"
+            className="btn btn--ghost btn--sm"
           >
             Load sample CSV (2 valid, 2 invalid)
           </button>
@@ -748,7 +731,7 @@ export function InventorySandbox() {
           </label>
           <textarea
             id="csv-import-textarea"
-            rows={5}
+            rows={4}
             value={csvInput}
             onChange={(e) => setCsvInput(e.target.value)}
             placeholder="sku,barcode,name,category,supplier,location,unitPrice,quantity,reorderPoint"
@@ -761,16 +744,12 @@ export function InventorySandbox() {
             type="button"
             onClick={handlePreviewCsv}
             disabled={!csvInput.trim()}
-            className="btn btn--accent btn--sm disabled:opacity-50"
+            className="btn btn--accent btn--sm disabled:opacity-45"
           >
             Validate CSV rows
           </button>
           {csvPreview && csvPreview.some((r) => r.errors.length === 0) && (
-            <button
-              type="button"
-              onClick={handleCommitValidCsv}
-              className="btn btn--primary btn--sm"
-            >
+            <button type="button" onClick={handleCommitValidCsv} className="btn btn--primary btn--sm">
               Import {csvPreview.filter((r) => r.errors.length === 0).length} valid row(s)
             </button>
           )}
@@ -800,7 +779,7 @@ export function InventorySandbox() {
                         </span>
                       ) : (
                         <span className="text-[var(--status-danger)]">
-                          {row.errors.join(" ")}
+                          {row.errors.join("; ")}
                         </span>
                       )}
                     </td>

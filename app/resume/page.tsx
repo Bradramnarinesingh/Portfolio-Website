@@ -8,14 +8,13 @@ import {
   education,
   experienceList,
   siteConfig,
-  skillCategories,
+  skillGroups,
 } from "@/content/portfolio";
-import { ArrowLeftIcon, DownloadIcon } from "@/components/Icons";
 
 export const metadata: Metadata = {
-  title: "Resume",
+  title: "Résumé",
   description:
-    "Resume of Brad Ramnarinesingh — Software Developer and University of Toronto Computer Science student (Expected Spring 2027).",
+    "Résumé of Brad Ramnarinesingh — Software Developer and University of Toronto Computer Science student (Expected Spring 2027).",
   alternates: { canonical: "/resume" },
 };
 
@@ -23,11 +22,25 @@ export default function ResumePage() {
   return (
     <>
       <Navigation />
-      <main id="main-content" className="container py-10 sm:py-14">
-        <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/" className="btn btn--ghost btn--sm">
-            <ArrowLeftIcon />
-            Back to portfolio
+      <main
+        id="main-content"
+        className="section-inner"
+        style={{
+          paddingTop: "calc(var(--nav-total) + 2.75rem)",
+          paddingBottom: "5rem",
+        }}
+      >
+        <div className="no-print mb-8 flex flex-wrap items-center justify-between gap-4 max-w-4xl mx-auto">
+          <Link
+            href="/"
+            className="link-arrow"
+            style={{
+              fontFamily: "var(--font-geist-mono), monospace",
+              fontSize: "0.75rem",
+              letterSpacing: "0.04em",
+            }}
+          >
+            <span aria-hidden="true">←</span> Home
           </Link>
           <div className="flex flex-wrap items-center gap-2.5">
             <PrintButton />
@@ -36,30 +49,32 @@ export default function ResumePage() {
               download
               className="btn btn--primary btn--sm"
             >
-              <DownloadIcon />
-              Download PDF
+              Download PDF <span aria-hidden="true">↓</span>
             </a>
           </div>
         </div>
 
-        <article className="panel print-sheet p-6 sm:p-10 max-w-4xl mx-auto space-y-7">
-          <header className="pb-5 border-b border-[var(--border)]">
+        <article className="panel print-sheet p-6 sm:p-10 max-w-4xl mx-auto space-y-8">
+          <header className="pb-6 border-b border-[var(--border)]">
             <h1 className="m-0 text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
               {siteConfig.name}
             </h1>
-            <p className="m-0 mt-1 text-sm font-medium text-[var(--accent)]">
+            <p className="m-0 mt-1.5 text-sm text-[var(--text-secondary)]">
               {siteConfig.role} · {siteConfig.university} ({siteConfig.expectedGraduation})
             </p>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)] font-mono">
-              <span>{siteConfig.location}</span>
-              <a href={`mailto:${siteConfig.email}`} className="no-underline hover:underline">
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-muted)] font-mono">
+              <span>{siteConfig.fullLocation}</span>
+              <a
+                href={`mailto:${siteConfig.email}`}
+                className="text-[var(--text-secondary)] no-underline hover:text-[var(--text-primary)]"
+              >
                 {siteConfig.email}
               </a>
               <a
                 href={siteConfig.links.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="no-underline hover:underline"
+                className="text-[var(--text-secondary)] no-underline hover:text-[var(--text-primary)]"
               >
                 github.com/Bradramnarinesingh
               </a>
@@ -67,7 +82,7 @@ export default function ResumePage() {
                 href={siteConfig.links.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="no-underline hover:underline"
+                className="text-[var(--text-secondary)] no-underline hover:text-[var(--text-primary)]"
               >
                 linkedin.com/in/brad-ramnarinesingh
               </a>
@@ -75,10 +90,7 @@ export default function ResumePage() {
           </header>
 
           <section aria-labelledby="resume-edu">
-            <h2
-              id="resume-edu"
-              className="m-0 mb-3 font-mono text-xs uppercase tracking-wider text-[var(--accent)]"
-            >
+            <h2 id="resume-edu" className="section-label m-0 mb-3">
               Education
             </h2>
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
@@ -94,14 +106,11 @@ export default function ResumePage() {
             </p>
           </section>
 
-          <section aria-labelledby="resume-exp" className="pt-5 border-t border-[var(--border)]">
-            <h2
-              id="resume-exp"
-              className="m-0 mb-4 font-mono text-xs uppercase tracking-wider text-[var(--accent)]"
-            >
+          <section aria-labelledby="resume-exp" className="pt-6 border-t border-[var(--border)]">
+            <h2 id="resume-exp" className="section-label m-0 mb-4">
               Experience
             </h2>
-            <div className="space-y-5">
+            <div className="space-y-6">
               {experienceList.map((item) => (
                 <div key={item.company}>
                   <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
@@ -113,7 +122,7 @@ export default function ResumePage() {
                       {item.period} · {item.location}
                     </p>
                   </div>
-                  <ul className="m-0 mt-2 pl-5 space-y-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  <ul className="m-0 mt-2 pl-5 space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                     {item.highlights.map((bullet) => (
                       <li key={bullet}>{bullet}</li>
                     ))}
@@ -123,14 +132,11 @@ export default function ResumePage() {
             </div>
           </section>
 
-          <section aria-labelledby="resume-projects" className="pt-5 border-t border-[var(--border)]">
-            <h2
-              id="resume-projects"
-              className="m-0 mb-4 font-mono text-xs uppercase tracking-wider text-[var(--accent)]"
-            >
+          <section aria-labelledby="resume-projects" className="pt-6 border-t border-[var(--border)]">
+            <h2 id="resume-projects" className="section-label m-0 mb-4">
               Selected Projects
             </h2>
-            <div className="space-y-4">
+            <div className="space-y-5">
               {allProjects.map((project) => (
                 <div key={project.slug}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -154,21 +160,18 @@ export default function ResumePage() {
             </div>
           </section>
 
-          <section aria-labelledby="resume-skills" className="pt-5 border-t border-[var(--border)]">
-            <h2
-              id="resume-skills"
-              className="m-0 mb-3 font-mono text-xs uppercase tracking-wider text-[var(--accent)]"
-            >
+          <section aria-labelledby="resume-skills" className="pt-6 border-t border-[var(--border)]">
+            <h2 id="resume-skills" className="section-label m-0 mb-3">
               Technical Skills
             </h2>
-            <dl className="m-0 space-y-1.5 text-xs">
-              {skillCategories.map((cat) => (
-                <div key={cat.id} className="flex flex-col sm:flex-row sm:gap-2">
+            <dl className="m-0 space-y-2 text-xs">
+              {skillGroups.map((group) => (
+                <div key={group.label} className="flex flex-col sm:flex-row sm:gap-2">
                   <dt className="font-semibold text-[var(--text-primary)] shrink-0">
-                    {cat.title}:
+                    {group.label}:
                   </dt>
                   <dd className="m-0 text-[var(--text-secondary)]">
-                    {cat.items.map((item) => item.name).join(", ")}
+                    {group.items.join(", ")}
                   </dd>
                 </div>
               ))}

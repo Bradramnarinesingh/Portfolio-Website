@@ -10,7 +10,7 @@ export function PrintButton() {
       className="btn btn--secondary btn--sm"
     >
       <PrinterIcon />
-      Print resume
+      Print résumé
     </button>
   );
 }

@@ -8,7 +8,6 @@ import {
   type HomeTypeKey,
   type HousingGeography,
 } from "@/lib/housing";
-import { ResponsiveGrid, ResponsiveItem } from "@/components/ResponsiveMotion";
 
 const GEOGRAPHIES: HousingGeography[] = ["Peel", "Brampton", "Caledon", "Mississauga"];
 const HOME_TYPES: HomeTypeKey[] = ["totalAll", "detached", "semi", "townRow", "condoApt"];
@@ -37,10 +36,9 @@ export function HousingExplorer() {
     if (points.length < 2) return null;
     const first = points[0];
     const last = points[points.length - 1];
-    const maxPoint = points.reduce((best, p) => (p.value > best.value ? p : best), points[0]);
     const totalPct = Number((((last.value - first.value) / first.value) * 100).toFixed(1));
     const cagr = computeCagr(first.value, last.value, last.year - first.year);
-    return { first, last, maxPoint, totalPct, cagr };
+    return { first, last, totalPct, cagr };
   }, [points]);
 
   const missingYears = useMemo(
@@ -48,9 +46,10 @@ export function HousingExplorer() {
     [series, homeType]
   );
 
-  // Build SVG polyline coordinates
   const svgChart = useMemo(() => {
-    if (points.length === 0) return { polyline: "", dots: [] as Array<{ x: number; y: number; year: number; value: number }> };
+    if (points.length === 0) {
+      return { polyline: "", dots: [] as Array<{ x: number; y: number; year: number; value: number }> };
+    }
     const width = 640;
     const height = 220;
     const padX = 34;
@@ -74,16 +73,15 @@ export function HousingExplorer() {
   }, [points]);
 
   return (
-    <section id="explorer" aria-labelledby="housing-explorer-heading" className="panel p-6 space-y-6">
+    <section id="explorer" aria-label="Peel Region housing price explorer" className="panel p-5 sm:p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="section-kicker">Verified Dataset Explorer</span>
-          <h2 id="housing-explorer-heading" className="m-0 mt-1 text-lg font-semibold text-[var(--text-primary)]">
-            Peel Region Resale Home Prices (2005–2022)
+          <span className="section-label">Verified Dataset</span>
+          <h2 className="m-0 mt-1.5 text-lg font-semibold text-[var(--text-primary)]">
+            Peel Region Resale Prices (2005–2022)
           </h2>
           <p className="m-0 mt-1 text-xs text-[var(--text-muted)]">
-            Directly rendered from the 72 verified observations in{" "}
-            <code className="text-xs">Average_Resale_Home_Prices.csv</code>.
+            72 verified observations from <code className="text-xs">Average_Resale_Home_Prices.csv</code>.
           </p>
         </div>
 
@@ -97,9 +95,9 @@ export function HousingExplorer() {
         </button>
       </div>
 
-      {/* Controls */}
-      <ResponsiveGrid id="housing-controls" className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <ResponsiveItem>
+      {/* Filters */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
           <p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Municipality
           </p>
@@ -116,9 +114,9 @@ export function HousingExplorer() {
               </button>
             ))}
           </div>
-        </ResponsiveItem>
+        </div>
 
-        <ResponsiveItem>
+        <div>
           <p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Property Category
           </p>
@@ -135,63 +133,62 @@ export function HousingExplorer() {
               </button>
             ))}
           </div>
-        </ResponsiveItem>
-      </ResponsiveGrid>
+        </div>
+      </div>
 
-      {/* KPI summary */}
+      {/* Typographic KPI strip */}
       {stats && (
-        <ResponsiveGrid id="housing-kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
-            <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
-              First Recorded ({stats.first.year})
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 py-4 border-y border-[var(--border)]">
+          <div>
+            <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              First ({stats.first.year})
             </p>
             <p className="m-0 mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
               {formatCurrency(stats.first.value)}
             </p>
-          </ResponsiveItem>
-          <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
-            <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
+          </div>
+          <div>
+            <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
               Latest ({stats.last.year})
             </p>
             <p className="m-0 mt-1 font-mono text-lg font-semibold text-[var(--accent-strong)]">
               {formatCurrency(stats.last.value)}
             </p>
-          </ResponsiveItem>
-          <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
-            <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
+          </div>
+          <div>
+            <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
               Cumulative Change
             </p>
             <p className="m-0 mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
               +{stats.totalPct}%
             </p>
-          </ResponsiveItem>
-          <ResponsiveItem className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5">
-            <p className="m-0 font-mono text-[11px] uppercase text-[var(--text-muted)]">
-              Annualized CAGR
+          </div>
+          <div>
+            <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              Annualised CAGR
             </p>
             <p className="m-0 mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
               {stats.cagr}% / yr
             </p>
-          </ResponsiveItem>
-        </ResponsiveGrid>
+          </div>
+        </div>
       )}
 
       {missingYears.length > 0 && (
         <p className="m-0 text-xs font-mono text-[var(--status-warn)]">
           Note: {geo} {HOME_TYPE_LABELS[homeType]} has no recorded values for{" "}
-          {missingYears.join(", ")} in the source CSV; missing years are omitted rather than zero-filled.
+          {missingYears.join(", ")} in the source CSV; missing years are omitted.
         </p>
       )}
 
       {/* SVG Line Chart */}
-      <div className="rounded-lg border border-[var(--border)] bg-[#0c0f14] p-4">
+      <div className="rounded-lg border border-[var(--border)] bg-[rgba(5,8,20,0.65)] p-4">
         <svg
           viewBox="0 0 640 220"
           className="w-full h-56"
           role="img"
           aria-label={`Line chart of ${geo} ${HOME_TYPE_LABELS[homeType]} resale home prices from 2005 to 2022`}
         >
-          {/* Horizontal guides */}
           {[40, 100, 160, 200].map((y) => (
             <line
               key={y}
@@ -205,27 +202,25 @@ export function HousingExplorer() {
           ))}
           <polyline
             fill="none"
-            stroke="#58b8cc"
-            strokeWidth="2.5"
+            stroke="#8ca8ff"
+            strokeWidth="2.25"
             strokeLinecap="round"
             strokeLinejoin="round"
             points={svgChart.polyline}
           />
           {svgChart.dots.map((dot) => (
             <g key={dot.year}>
-              <circle cx={dot.x} cy={dot.y} r="3.5" fill="#73cde0" />
-              <title>
-                {dot.year}: {formatCurrency(dot.value)}
-              </title>
+              <circle cx={dot.x} cy={dot.y} r="3.2" fill="#b0c4ff" />
+              <title>{`${dot.year}: ${formatCurrency(dot.value)}`}</title>
             </g>
           ))}
-          <text x="34" y="214" fill="#8490a2" fontSize="10" fontFamily="monospace">
+          <text x="34" y="214" fill="#767b8a" fontSize="10" fontFamily="monospace">
             2005
           </text>
-          <text x="305" y="214" fill="#8490a2" fontSize="10" fontFamily="monospace">
+          <text x="305" y="214" fill="#767b8a" fontSize="10" fontFamily="monospace">
             2014
           </text>
-          <text x="580" y="214" fill="#8490a2" fontSize="10" fontFamily="monospace">
+          <text x="580" y="214" fill="#767b8a" fontSize="10" fontFamily="monospace">
             2022
           </text>
         </svg>

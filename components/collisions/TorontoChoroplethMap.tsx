@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import {
   DENOMINATOR_LENSES,
-  ROAD_SAFETY_REPO_URL,
   computeChoroplethBins,
   getChoroplethColor,
+  getMetricRank,
   getMetricValue,
   projectGeoJsonToSvgPaths,
   type GeoJsonFeatureCollection,
@@ -20,7 +20,15 @@ interface TorontoChoroplethMapProps {
   onMetricChange: (metric: MetricKey) => void;
 }
 
-type SortKey = "name" | "raw" | "population" | "road_length" | "pedestrian_network";
+type SortKey = "name" | MetricKey;
+
+const PRESET_COMPARE_IDS = ["119", "170"]; // Wexford/Maryvale vs Yonge-Bay Corridor
+
+function formatMetric(value: number | null, metric: MetricKey): string {
+  if (value === null) return "—";
+  if (metric === "raw" || metric === "fatal") return String(value);
+  return value.toFixed(2);
+}
 
 export function TorontoChoroplethMap({
   neighbourhoods,
@@ -30,9 +38,10 @@ export function TorontoChoroplethMap({
 }: TorontoChoroplethMapProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>(PRESET_COMPARE_IDS);
   const [sortBy, setSortBy] = useState<SortKey>("raw");
   const [sortAsc, setSortAsc] = useState(false);
+  const [showAllRows, setShowAllRows] = useState(false);
 
   const activeLens =
     DENOMINATOR_LENSES.find((lens) => lens.id === metric) ?? DENOMINATOR_LENSES[0];
@@ -53,7 +62,7 @@ export function TorontoChoroplethMap({
   }, [neighbourhoods, metric]);
 
   const projectedPaths = useMemo(
-    () => (geojson ? projectGeoJsonToSvgPaths(geojson, 760, 440, 16) : []),
+    () => (geojson ? projectGeoJsonToSvgPaths(geojson, 760, 440, 14) : []),
     [geojson]
   );
 
@@ -103,6 +112,12 @@ export function TorontoChoroplethMap({
     });
   }
 
+  function handleMetricClick(next: MetricKey) {
+    onMetricChange(next);
+    setSortBy(next);
+    setSortAsc(false);
+  }
+
   function handleSort(column: SortKey) {
     if (sortBy === column) {
       setSortAsc((prev) => !prev);
@@ -114,39 +129,49 @@ export function TorontoChoroplethMap({
 
   function resetExplorer() {
     setSearchQuery("");
-    setSelectedIds([]);
+    setSelectedIds(PRESET_COMPARE_IDS);
     setHoveredId(null);
     setSortBy("raw");
     setSortAsc(false);
+    setShowAllRows(false);
     onMetricChange("raw");
   }
+
+  const visibleRows =
+    showAllRows || searchQuery.trim().length > 0
+      ? filteredAndSorted
+      : filteredAndSorted.slice(0, 12);
 
   const hasFullGeoJson = projectedPaths.length > 0 && neighbourhoods.length >= 150;
 
   return (
-    <div className="panel p-6 space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h3 className="m-0 text-lg font-semibold text-[var(--text-primary)]">
-            158-Neighbourhood Choropleth Map, Rankings &amp; Side-by-Side Comparison
-          </h3>
-          <p className="m-0 mt-1 text-sm text-[var(--text-secondary)]">
-            Consumes validated GeoJSON and metric exports from{" "}
-            <a
-              href={ROAD_SAFETY_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[var(--accent-strong)] underline underline-offset-2"
-            >
-              toronto-road-safety-analytics
-            </a>{" "}
-            (<code className="text-xs">data/processed/geojson/</code> &amp;{" "}
-            <code className="text-xs">data/processed/json/</code>).
-          </p>
+    <div className="space-y-6">
+      {/* Unified metric switcher + search bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="tablist"
+          aria-label="Exposure denominator lenses"
+        >
+          {DENOMINATOR_LENSES.map((lens) => {
+            const active = metric === lens.id;
+            return (
+              <button
+                key={lens.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleMetricClick(lens.id)}
+                className={`btn btn--sm ${active ? "btn--accent" : "btn--ghost"}`}
+              >
+                {lens.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="w-full sm:w-56">
+        <div className="flex items-center gap-2">
+          <div className="w-full sm:w-52">
             <label htmlFor="road-safety-search" className="sr-only">
               Search Toronto neighbourhoods
             </label>
@@ -155,43 +180,34 @@ export function TorontoChoroplethMap({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search neighbourhood..."
+              placeholder="Filter neighbourhood..."
               className="field-input"
             />
           </div>
           <button type="button" onClick={resetExplorer} className="btn btn--ghost btn--sm">
-            Reset filters
+            Reset
           </button>
         </div>
       </div>
 
-      {/* Metric selector bar */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Choropleth metric selector">
-        {DENOMINATOR_LENSES.map((lens) => (
-          <button
-            key={lens.id}
-            type="button"
-            onClick={() => onMetricChange(lens.id)}
-            aria-pressed={metric === lens.id}
-            className={`btn btn--sm ${metric === lens.id ? "btn--accent" : "btn--ghost"}`}
-          >
-            {lens.label}
-          </button>
-        ))}
-      </div>
+      {/* Concise lens note */}
+      <p className="m-0 text-sm leading-relaxed text-[var(--text-secondary)] max-w-3xl">
+        <span className="text-[var(--text-primary)] font-medium">{activeLens.label}:</span>{" "}
+        {activeLens.highlight}
+      </p>
 
-      {/* Interactive GeoJSON Choropleth Map (renders full 158 polygons once bundle is synced) */}
-      {hasFullGeoJson ? (
+      {/* Choropleth + Inspector */}
+      {hasFullGeoJson && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-8 rounded-lg border border-[var(--border)] bg-[#0c0f14] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)]">
-              <span>{activeLens.label}</span>
-              <span>Unit: {activeLens.unit} · Click or press Enter on any neighbourhood to compare</span>
+          <div className="lg:col-span-8 panel p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--text-muted)]">
+              <span>{activeLens.label} · {activeLens.unit}</span>
+              <span>Click any neighbourhood to compare (up to 2)</span>
             </div>
 
             <svg
               viewBox="0 0 760 440"
-              className="w-full h-auto"
+              className="w-full h-auto block"
               role="img"
               aria-label={`Choropleth map of Toronto 158 neighbourhoods shaded by ${activeLens.label}`}
             >
@@ -212,17 +228,17 @@ export function TorontoChoroplethMap({
                     fill={fill}
                     stroke={
                       isSelected || matchesSearch
-                        ? "#f2f4f7"
+                        ? "#f0f1f5"
                         : isHovered
-                          ? "#73cde0"
-                          : "rgba(11, 13, 16, 0.72)"
+                          ? "#b0c4ff"
+                          : "rgba(5, 8, 20, 0.78)"
                     }
-                    strokeWidth={isSelected || matchesSearch ? 1.8 : isHovered ? 1.3 : 0.65}
+                    strokeWidth={isSelected || matchesSearch ? 1.75 : isHovered ? 1.25 : 0.6}
                     tabIndex={0}
                     role="button"
                     aria-label={`${poly.name}: ${
-                      val !== null ? `${val} ${activeLens.unit}` : "No data"
-                    }${isSelected ? " (selected for comparison)" : ""}`}
+                      val !== null ? `${formatMetric(val, metric)} ${activeLens.unit}` : "No data"
+                    }${isSelected ? " (pinned for comparison)" : ""}`}
                     aria-pressed={isSelected}
                     className="cursor-pointer transition-opacity focus:outline-none"
                     onMouseEnter={() => setHoveredId(poly.id)}
@@ -240,214 +256,315 @@ export function TorontoChoroplethMap({
               })}
             </svg>
 
-            {/* Choropleth Legend */}
+            {/* Legend */}
             {bins.length > 0 && (
-              <div className="pt-2 border-t border-[var(--border)] flex flex-wrap items-center gap-3 font-mono text-[11px] text-[var(--text-muted)]">
-                <span>Legend ({activeLens.shortLabel}):</span>
+              <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-mono text-[11px] text-[var(--text-muted)]">
+                <span>Scale:</span>
                 {bins.map((bin, idx) => (
-                  <span key={`${bin.min}-${bin.max}-${idx}`} className="inline-flex items-center gap-1.5">
+                  <span
+                    key={`${bin.min}-${bin.max}-${idx}`}
+                    className="inline-flex items-center gap-1.5"
+                  >
                     <span
                       className="inline-block h-2.5 w-4 rounded-xs border border-white/10"
                       style={{ backgroundColor: bin.color }}
                       aria-hidden="true"
                     />
-                    {bin.min}–{bin.max}
+                    {bin.min === bin.max ? bin.min : `${bin.min}–${bin.max}`}
                   </span>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Inspected Neighbourhood Detail & Comparison Panel */}
+          {/* Inspector & Side-by-Side Comparison */}
           <div className="lg:col-span-4 space-y-4">
             {inspectedRecord && (
-              <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4 space-y-3">
+              <div className="panel p-5 space-y-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-                    Neighbourhood Detail
-                  </p>
+                  <span className="section-label">Neighbourhood</span>
                   <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                    ID {inspectedRecord.id}
+                    #{inspectedRecord.id}
                   </span>
                 </div>
-                <h4 className="m-0 text-base font-semibold text-[var(--text-primary)]">
-                  {inspectedRecord.name}
-                </h4>
-                <dl className="m-0 grid grid-cols-2 gap-2.5 text-xs">
+
+                <div>
+                  <h3 className="m-0 text-base font-semibold text-[var(--text-primary)]">
+                    {inspectedRecord.name}
+                  </h3>
+                  {inspectedRecord.population != null && (
+                    <p className="m-0 mt-1 font-mono text-[11px] text-[var(--text-muted)]">
+                      Pop. {inspectedRecord.population.toLocaleString()} ·{" "}
+                      {inspectedRecord.roadLengthKm?.toFixed(1)} road km ·{" "}
+                      {inspectedRecord.signalsInterior ?? 0} signals
+                    </p>
+                  )}
+                </div>
+
+                <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 text-xs pt-1 border-t border-[var(--border)]">
                   <div>
-                    <dt className="text-[var(--text-muted)]">Raw Injury Count</dt>
-                    <dd className="m-0 font-mono text-sm text-[var(--text-primary)]">
-                      {inspectedRecord.rawInjuryCount} (#{inspectedRecord.rawRank})
+                    <dt className="text-[var(--text-muted)]">Raw Injury</dt>
+                    <dd className="m-0 mt-0.5 font-mono text-sm text-[var(--text-primary)]">
+                      {inspectedRecord.rawInjuryCount}{" "}
+                      <span className="text-xs text-[var(--text-muted)]">
+                        (#{inspectedRecord.rawRank})
+                      </span>
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--text-muted)]">Road-Length Rate</dt>
-                    <dd className="m-0 font-mono text-sm text-[var(--text-primary)]">
-                      {inspectedRecord.roadLengthRatePerKm ?? "—"}
-                      {inspectedRecord.roadLengthRank ? ` (#${inspectedRecord.roadLengthRank})` : ""}
+                    <dt className="text-[var(--text-muted)]">Per Road km</dt>
+                    <dd className="m-0 mt-0.5 font-mono text-sm text-[var(--text-primary)]">
+                      {inspectedRecord.roadLengthRatePerKm?.toFixed(2) ?? "—"}{" "}
+                      {inspectedRecord.roadLengthRank && (
+                        <span className="text-xs text-[var(--accent)]">
+                          (#{inspectedRecord.roadLengthRank})
+                        </span>
+                      )}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--text-muted)]">Pop. Rate / 10k</dt>
-                    <dd className="m-0 font-mono text-sm text-[var(--text-primary)]">
-                      {inspectedRecord.populationRatePer10k ?? "—"}
+                    <dt className="text-[var(--text-muted)]">Per Ped. km</dt>
+                    <dd className="m-0 mt-0.5 font-mono text-sm text-[var(--text-primary)]">
+                      {inspectedRecord.pedestrianNetworkRatePerKm?.toFixed(2) ?? "—"}{" "}
+                      {inspectedRecord.pedestrianNetworkRank && (
+                        <span className="text-xs text-[var(--text-muted)]">
+                          (#{inspectedRecord.pedestrianNetworkRank})
+                        </span>
+                      )}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--text-muted)]">Ped. Network Rate</dt>
-                    <dd className="m-0 font-mono text-sm text-[var(--text-primary)]">
-                      {inspectedRecord.pedestrianNetworkRatePerKm ?? "—"}
+                    <dt className="text-[var(--text-muted)]">Per 1k Res.</dt>
+                    <dd className="m-0 mt-0.5 font-mono text-sm text-[var(--text-primary)]">
+                      {inspectedRecord.populationRatePer1k?.toFixed(2) ?? "—"}{" "}
+                      {inspectedRecord.populationRank && (
+                        <span className="text-xs text-[var(--text-muted)]">
+                          (#{inspectedRecord.populationRank})
+                        </span>
+                      )}
                     </dd>
                   </div>
                 </dl>
+
+                {/* 2022–2025 per-neighbourhood mini bar trend */}
+                {inspectedRecord.injuryByYear && (
+                  <div className="pt-2 border-t border-[var(--border)]">
+                    <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
+                      <span>2022–2025 Injury Events</span>
+                      <span>{inspectedRecord.fatalCount} fatal</span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2 items-end h-12">
+                      {(["2022", "2023", "2024", "2025"] as const).map((yr) => {
+                        const val = inspectedRecord.injuryByYear![yr];
+                        const maxVal = Math.max(
+                          1,
+                          ...Object.values(inspectedRecord.injuryByYear!)
+                        );
+                        return (
+                          <div key={yr} className="flex flex-col items-center gap-1 h-full justify-end">
+                            <div
+                              className="w-full rounded-xs bg-[var(--accent)]/60"
+                              style={{ height: `${Math.max(12, (val / maxVal) * 100)}%` }}
+                              title={`${yr}: ${val} injury events`}
+                            />
+                            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                              {yr.slice(2)} · {val}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => toggleSelection(inspectedRecord.id)}
-                  className="btn btn--secondary btn--sm w-full"
+                  className="btn btn--ghost btn--sm w-full"
                 >
                   {selectedIds.includes(inspectedRecord.id)
                     ? "Remove from comparison"
-                    : "Pin for comparison (max 2)"}
+                    : "Pin for comparison"}
                 </button>
               </div>
             )}
 
+            {/* Side-by-side comparison */}
             {comparedRecords.length > 0 && (
-              <div className="rounded-lg border border-[var(--border-accent)] bg-[var(--accent-soft)]/30 p-4 space-y-2.5">
+              <div className="panel p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <p className="m-0 font-mono text-[11px] uppercase tracking-wider text-[var(--accent-strong)]">
-                    Comparison ({comparedRecords.length}/2)
-                  </p>
+                  <span className="section-label">
+                    Comparing ({comparedRecords.length}/2)
+                  </span>
                   <button
                     type="button"
                     onClick={() => setSelectedIds([])}
-                    className="text-xs text-[var(--text-muted)] underline bg-transparent border-0 cursor-pointer"
+                    className="font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-transparent border-0 cursor-pointer p-0"
                   >
                     Clear
                   </button>
                 </div>
-                {comparedRecords.map((rec) => (
-                  <div
-                    key={rec.id}
-                    className="rounded border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs space-y-1"
-                  >
-                    <div className="font-semibold text-[var(--text-primary)]">{rec.name}</div>
-                    <div className="font-mono text-[var(--text-secondary)]">
-                      Raw: {rec.rawInjuryCount} (#{rec.rawRank}) · Road:{" "}
-                      {rec.roadLengthRatePerKm ?? "—"}
-                      {rec.roadLengthRank ? ` (#${rec.roadLengthRank})` : ""}
-                    </div>
-                  </div>
-                ))}
+
+                <div className="divide-y divide-[var(--border)]">
+                  {comparedRecords.map((rec) => {
+                    const activeVal = getMetricValue(rec, metric);
+                    const activeRank = getMetricRank(rec, metric);
+                    return (
+                      <div key={rec.id} className="py-2.5 first:pt-0 last:pb-0 text-xs space-y-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-medium text-[var(--text-primary)]">
+                            {rec.name}
+                          </span>
+                          <span className="font-mono text-[var(--accent-strong)]">
+                            {formatMetric(activeVal, metric)}
+                            {activeRank ? ` (#${activeRank})` : ""}
+                          </span>
+                        </div>
+                        <div className="font-mono text-[11px] text-[var(--text-muted)]">
+                          Raw #{rec.rawRank} ({rec.rawInjuryCount}) · Road #{rec.roadLengthRank ?? "—"} ·
+                          Ped #{rec.pedestrianNetworkRank ?? "—"} · Pop #{rec.populationRank ?? "—"}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
         </div>
-      ) : (
-        <div className="rounded-lg border border-[var(--status-warn)]/40 bg-[var(--status-warn-soft)] p-4 text-xs leading-relaxed text-[var(--text-primary)] space-y-2">
-          <p className="m-0">
-            <strong className="font-mono uppercase tracking-wider text-[var(--status-warn)] mr-2">
-              Awaiting Repository Export Sync:
-            </strong>
-            The 158-neighbourhood SVG choropleth, side-by-side comparison, and multi-metric
-            rankings engine are implemented and ready, but{" "}
-            <code className="text-xs">Bradramnarinesingh/toronto-road-safety-analytics</code> is
-            currently a private repository not yet granted to the remote GitHub integration.
-          </p>
-          <p className="m-0 text-[var(--text-secondary)]">
-            Rather than fabricating polygons or collision metrics for the remaining 157
-            neighbourhoods, this view displays verified study results until{" "}
-            <code className="text-xs text-[var(--accent)]">
-              node scripts/sync-road-safety-data.mjs --source ../toronto-road-safety-analytics
-            </code>{" "}
-            writes <code className="text-xs">public/data/toronto-road-safety/bundle.json</code>.
-          </p>
-        </div>
       )}
 
-      {/* Accessible Sortable Tabular Alternative */}
-      <div className="data-table-wrap">
-        <table className="data-table">
-          <caption className="sr-only">
-            Sortable Toronto neighbourhood pedestrian collision rankings and normalized rates
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">
-                <button
-                  type="button"
-                  onClick={() => handleSort("name")}
-                  className="bg-transparent border-0 p-0 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  Neighbourhood {sortBy === "name" ? (sortAsc ? "↑" : "↓") : ""}
-                </button>
-              </th>
-              <th scope="col">
-                <button
-                  type="button"
-                  onClick={() => handleSort("raw")}
-                  className="bg-transparent border-0 p-0 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  Raw Injury {sortBy === "raw" ? (sortAsc ? "↑" : "↓") : ""}
-                </button>
-              </th>
-              <th scope="col">Raw Rank</th>
-              <th scope="col">
-                <button
-                  type="button"
-                  onClick={() => handleSort("road_length")}
-                  className="bg-transparent border-0 p-0 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  Road-Length Rank / Rate {sortBy === "road_length" ? (sortAsc ? "↑" : "↓") : ""}
-                </button>
-              </th>
-              <th scope="col">Pop. Rate / 10k</th>
-              <th scope="col">Ped. Network Rate</th>
-              <th scope="col">Compare</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredAndSorted.length > 0 ? (
-              filteredAndSorted.slice(0, 25).map((row) => {
-                const pinned = selectedIds.includes(row.id);
-                return (
-                  <tr key={row.id}>
-                    <td className="font-medium text-[var(--text-primary)]">{row.name}</td>
-                    <td className="font-mono">{row.rawInjuryCount}</td>
-                    <td className="font-mono">#{row.rawRank} / 158</td>
-                    <td className="font-mono">
-                      {row.roadLengthRank !== null ? `#${row.roadLengthRank}` : "—"}
-                      {row.roadLengthRatePerKm !== null ? ` (${row.roadLengthRatePerKm}/km)` : ""}
-                    </td>
-                    <td className="font-mono">
-                      {row.populationRatePer10k !== null ? row.populationRatePer10k : "Pending sync"}
-                    </td>
-                    <td className="font-mono">
-                      {row.pedestrianNetworkRatePerKm !== null
-                        ? row.pedestrianNetworkRatePerKm
-                        : "Pending sync"}
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => toggleSelection(row.id)}
-                        className={`btn btn--sm ${pinned ? "btn--accent" : "btn--ghost"}`}
-                      >
-                        {pinned ? "Pinned" : "Pin"}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })
-            ) : (
+      {/* Sortable Rankings Table */}
+      <div className="space-y-3">
+        <div className="data-table-wrap">
+          <table className="data-table">
+            <caption className="sr-only">
+              Sortable Toronto neighbourhood pedestrian collision rankings and normalised rates
+            </caption>
+            <thead>
               <tr>
-                <td colSpan={7} className="text-center text-xs text-[var(--text-muted)] py-6">
-                  No verified neighbourhood matches &ldquo;{searchQuery}&rdquo;.
-                </td>
+                <th scope="col">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("name")}
+                    className="bg-transparent border-0 p-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    Neighbourhood {sortBy === "name" ? (sortAsc ? "↑" : "↓") : ""}
+                  </button>
+                </th>
+                <th scope="col">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("raw")}
+                    className="bg-transparent border-0 p-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    Raw Injury {sortBy === "raw" ? (sortAsc ? "↑" : "↓") : ""}
+                  </button>
+                </th>
+                <th scope="col">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("road_length")}
+                    className="bg-transparent border-0 p-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    Per Road km {sortBy === "road_length" ? (sortAsc ? "↑" : "↓") : ""}
+                  </button>
+                </th>
+                <th scope="col">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("pedestrian_network")}
+                    className="bg-transparent border-0 p-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    Per Ped. km {sortBy === "pedestrian_network" ? (sortAsc ? "↑" : "↓") : ""}
+                  </button>
+                </th>
+                <th scope="col">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("population")}
+                    className="bg-transparent border-0 p-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    Per 1k Res. {sortBy === "population" ? (sortAsc ? "↑" : "↓") : ""}
+                  </button>
+                </th>
+                <th scope="col">Fatal</th>
+                <th scope="col">Compare</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {visibleRows.length > 0 ? (
+                visibleRows.map((row) => {
+                  const pinned = selectedIds.includes(row.id);
+                  return (
+                    <tr key={row.id}>
+                      <td className="font-medium text-[var(--text-primary)]">{row.name}</td>
+                      <td className="font-mono">
+                        {row.rawInjuryCount}{" "}
+                        <span className="text-xs text-[var(--text-muted)]">#{row.rawRank}</span>
+                      </td>
+                      <td className="font-mono">
+                        {row.roadLengthRatePerKm?.toFixed(2) ?? "—"}{" "}
+                        {row.roadLengthRank && (
+                          <span className="text-xs text-[var(--text-muted)]">
+                            #{row.roadLengthRank}
+                          </span>
+                        )}
+                      </td>
+                      <td className="font-mono">
+                        {row.pedestrianNetworkRatePerKm?.toFixed(2) ?? "—"}{" "}
+                        {row.pedestrianNetworkRank && (
+                          <span className="text-xs text-[var(--text-muted)]">
+                            #{row.pedestrianNetworkRank}
+                          </span>
+                        )}
+                      </td>
+                      <td className="font-mono">
+                        {row.populationRatePer1k?.toFixed(2) ?? "—"}{" "}
+                        {row.populationRank && (
+                          <span className="text-xs text-[var(--text-muted)]">
+                            #{row.populationRank}
+                          </span>
+                        )}
+                      </td>
+                      <td className="font-mono">{row.fatalCount}</td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => toggleSelection(row.id)}
+                          className={`btn btn--sm ${pinned ? "btn--accent" : "btn--ghost"}`}
+                        >
+                          {pinned ? "Pinned" : "Pin"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={7} className="text-center text-xs text-[var(--text-muted)] py-6">
+                    No neighbourhood matches &ldquo;{searchQuery}&rdquo;.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {filteredAndSorted.length > 12 && searchQuery.trim().length === 0 && (
+          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)]">
+            <span>
+              Showing {visibleRows.length} of {filteredAndSorted.length} neighbourhoods
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowAllRows((prev) => !prev)}
+              className="btn btn--ghost btn--sm"
+            >
+              {showAllRows ? "Show top 12" : `Show all ${filteredAndSorted.length}`}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
