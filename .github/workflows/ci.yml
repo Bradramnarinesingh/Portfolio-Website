@@ -83,3 +83,11 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node tests/e2e/verify.mjs
+
+      - name: Upload verification screenshots
+        if: always() && hashFiles('playwright-report/screenshots/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-screenshots
+          path: playwright-report/screenshots/*.png
+          retention-days: 14
