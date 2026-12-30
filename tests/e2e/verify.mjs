@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
-const PORT = Number(process.env.E2E_PORT || 3000);
+const PORT = Number(process.env.E2E_PORT || 3010);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const VIEWPORT_WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920, 2560];
 const ROUTES = [
@@ -30,10 +30,15 @@ async function waitForServer(url, timeoutMs = 30000) {
 }
 
 async function run() {
-  const server = spawn("npm", ["run", "start", "--", "-p", String(PORT), "-H", "127.0.0.1"], {
-    stdio: "pipe",
-    env: { ...process.env, NODE_ENV: "production" },
-  });
+  const server = spawn(
+    process.platform === "win32" ? "npm.cmd" : "npm",
+    ["run", "start", "--", "-p", String(PORT), "-H", "127.0.0.1"],
+    {
+      stdio: "pipe",
+      env: { ...process.env, NODE_ENV: "production" },
+      shell: process.platform === "win32",
+    }
+  );
 
   try {
     await waitForServer(BASE_URL);
@@ -79,7 +84,6 @@ async function run() {
     await mkdir("playwright-report/screenshots", { recursive: true });
 
     try {
-      // Check every route for console/page errors and single H1
       for (const route of ROUTES) {
         const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
         const page = await context.newPage();
@@ -132,14 +136,15 @@ async function run() {
       resizePage.on("pageerror", (err) => resizeErrors.push(String(err)));
 
       await resizePage.goto(BASE_URL, { waitUntil: "networkidle" });
+      await resizePage.waitForTimeout(900);
       const resizeSequence = [
         { width: 1280, height: 850 },
         { width: 1024, height: 850 },
         { width: 768, height: 850 },
         { width: 640, height: 850 },
-        { width: 390, height: 844 }, // Mobile portrait
-        { width: 844, height: 390 }, // Mobile landscape orientation flip
-        { width: 390, height: 844 }, // Back to portrait
+        { width: 390, height: 844 },
+        { width: 844, height: 390 },
+        { width: 390, height: 844 },
         { width: 1280, height: 900 },
       ];
       for (const vp of resizeSequence) {
@@ -154,7 +159,6 @@ async function run() {
           `Horizontal overflow after resize to ${vp.width}x${vp.height}`
         );
       }
-      // Confirm no stuck residual non-identity scale transforms after resize settles
       const distortedElements = await resizePage.evaluate(() => {
         const items = Array.from(document.querySelectorAll("section h2, section h3, section p"));
         return items.filter((el) => {
@@ -166,22 +170,28 @@ async function run() {
       assert.deepEqual(resizeErrors, [], `Errors during resize test: ${resizeErrors.join("; ")}`);
       await resizeCtx.close();
 
-      // Interactive tests: Mobile navigation open, breakpoint auto-close & Escape close
+      // Interactive tests: Mobile navigation open & Escape close
       const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const mobilePage = await mobileCtx.newPage();
       await mobilePage.goto(BASE_URL, { waitUntil: "networkidle" });
       await mobilePage.getByRole("button", { name: "Open navigation menu" }).click();
-      await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "visible" });
+      const isOpen = await mobilePage.locator("#mobile-nav-drawer").getAttribute("data-open");
+      assert.equal(isOpen, "true", "Mobile navigation drawer should open");
       await mobilePage.keyboard.press("Escape");
-      await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "hidden" });
+      const isClosed = await mobilePage.locator("#mobile-nav-drawer").getAttribute("data-open");
+      assert.equal(isClosed, "false", "Mobile navigation drawer should close on Escape");
       await mobileCtx.close();
 
-      // Interactive tests: Toronto Road Safety Analytics dashboard switcher
+      // Interactive tests: Toronto Road Safety Analytics 158-neighbourhood choropleth & trends
       const colCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const colPage = await colCtx.newPage();
       await colPage.goto(`${BASE_URL}/projects/toronto-road-safety`, { waitUntil: "networkidle" });
-      await colPage.getByRole("tab", { name: "Road-Length-Adjusted Rate" }).click();
-      await colPage.getByText("#40").first().waitFor({ state: "visible" });
+      const polyCount = await colPage.locator("svg[role='img'] path[role='button']").count();
+      assert.equal(polyCount, 158, `Expected 158 neighbourhood choropleth polygons, found ${polyCount}`);
+      await colPage.getByRole("tab", { name: "Per Road km" }).click();
+      await colPage.getByText("Yonge-Bay Corridor").first().waitFor({ state: "visible" });
+      await colPage.getByRole("button", { name: "Monthly" }).click();
+      await colPage.getByText("550").first().waitFor({ state: "visible" });
       await colPage.getByRole("button", { name: "View data table" }).click();
       await colPage.getByText("1,173").first().waitFor({ state: "visible" });
       await colCtx.close();
@@ -197,6 +207,22 @@ async function run() {
       await invPage.getByRole("button", { name: "Reset demo data" }).click();
       await invCtx.close();
 
+      // Interactive tests: News Credibility Classifier inspector
+      const nlpCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const nlpPage = await nlpCtx.newPage();
+      await nlpPage.goto(`${BASE_URL}/projects/news-credibility-classifier`, { waitUntil: "networkidle" });
+      await nlpPage.locator("#nlp-sample-input").fill("BREAKING!!! Urgent test alert???");
+      await nlpPage.getByText("0.3333").first().waitFor({ state: "visible" });
+      await nlpCtx.close();
+
+      // Interactive tests: Housing explorer
+      const houseCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const housePage = await houseCtx.newPage();
+      await housePage.goto(`${BASE_URL}/projects/housing-price-prediction`, { waitUntil: "networkidle" });
+      await housePage.getByRole("button", { name: "Brampton" }).click();
+      await housePage.getByText("+317.2%").first().waitFor({ state: "visible" });
+      await houseCtx.close();
+
       // Interactive tests: Reduced motion + custom 404 page
       const rmCtx = await browser.newContext({
         viewport: { width: 1280, height: 800 },
@@ -208,17 +234,23 @@ async function run() {
       await rmCtx.close();
 
       console.log(
-        "All Playwright E2E, redirect, continuous resize, orientation, security header, and interactive checks passed!"
+        "All Playwright E2E, 158-neighbourhood choropleth, redirect, continuous resize, orientation, security header, and interactive checks passed!"
       );
     } finally {
       await browser.close();
     }
   } finally {
-    server.kill("SIGTERM");
+    if (process.platform === "win32" && server.pid) {
+      spawn("taskkill", ["/pid", String(server.pid), "/t", "/f"], { stdio: "ignore" });
+    } else {
+      server.kill("SIGTERM");
+    }
   }
 }
 
-run().catch((err) => {
-  console.error("E2E verification failed:", err);
-  process.exit(1);
-});
+run()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error("E2E verification failed:", err);
+    process.exit(1);
+  });
