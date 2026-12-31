@@ -1,7 +1,10 @@
+import { cacheLife } from "next/cache";
 import type { MetadataRoute } from "next";
 import { allProjects, siteConfig } from "@/content/portfolio";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  "use cache";
+  cacheLife("max");
   const now = new Date();
   const baseRoutes: MetadataRoute.Sitemap = [
     {

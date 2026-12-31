@@ -288,6 +288,40 @@ async function run() {
       await mobilePage.waitForFunction(() => !document.documentElement.dataset.reportSlide);
       assert.ok(await mobilePage.locator(".work-card").first().evaluate(el => el === document.activeElement));
       await mobileCtx.close();
+      // A browser traversal should restore the actual page, including controls,
+      // without running a second slide over the browser's own gesture.
+      for (const width of [390, 1440]) {
+        const page = await browser.newPage({ hasTouch: width === 390, viewport: { width, height: 844 } });
+        await page.goto(BASE_URL, { waitUntil: "networkidle" });
+        const card = page.locator('.work-card[href="/projects/housing-price-prediction"]');
+        const homeY = await card.evaluate(el => {
+          el.scrollIntoView({ block: "center", behavior: "instant" });
+          return scrollY;
+        });
+        const original = await card.elementHandle();
+        await card.click();
+        await page.waitForURL("**/projects/housing-price-prediction");
+        await page.waitForFunction(() => !document.documentElement.dataset.reportSlide);
+        await page.locator("#price-year").press("Home");
+        const reportY = await page.evaluate(() => {
+          window.scrollTo({ top: 610, behavior: "instant" });
+          document.addEventListener("animationstart", e => {
+            if (/^(report|work)-/.test(e.animationName)) document.body.dataset.duplicateSlide = "yes";
+          });
+          return scrollY;
+        });
+        await page.goBack();
+        await card.waitFor({ state: "visible" });
+        assert.ok(await original.evaluate(el => el.isConnected && el.getClientRects().length > 0));
+        assert.equal(await page.evaluate(() => scrollY), homeY);
+        await page.goForward();
+        await page.locator("#price-year").waitFor({ state: "visible" });
+        assert.equal(await page.locator("#price-year").inputValue(), "2005");
+        assert.equal(await page.evaluate(() => scrollY), reportY);
+        assert.equal(await page.locator("body").getAttribute("data-duplicate-slide"), null);
+        assert.equal(await page.locator("main").evaluate(el => el.getAnimations().length), 0);
+        await page.close();
+      }
 
       // Interactive tests: Toronto Road Safety Analytics 158-neighbourhood choropleth & trends
       const colCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });

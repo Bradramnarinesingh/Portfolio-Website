@@ -1,6 +1,9 @@
+import { cacheLife } from "next/cache";
 import { siteConfig } from "@/content/portfolio";
 
-export function Footer() {
+export async function Footer() {
+  "use cache";
+  cacheLife("max");
   const year = new Date().getFullYear();
 
   return (

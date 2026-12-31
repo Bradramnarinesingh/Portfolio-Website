@@ -3,6 +3,8 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Analytics } from "@vercel/analytics/next";
 import { siteConfig } from "@/content/portfolio";
+import { Navigation } from "@/components/Navigation";
+import { Footer } from "@/components/Footer";
 import { ReportMotion } from "@/components/ReportMotion";
 import { MotionProvider } from "@/components/MotionProvider";
 import { AmbientField } from "@/components/AmbientField";
@@ -115,7 +117,9 @@ export default function RootLayout({
         </div>
 
         <MotionProvider>
-          {children}
+          <Navigation />
+          <main id="main-content">{children}</main>
+          <Footer />
           <ReportMotion />
           <ScrollToTop />
         </MotionProvider>

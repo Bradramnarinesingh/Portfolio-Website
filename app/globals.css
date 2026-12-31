@@ -1334,6 +1334,10 @@ a.tech-tag:hover {
     transform: none !important;
     filter: none !important;
   }
+  /* Only composite the two snapshots during a slide. */
+  html[data-report-slide] .ambient-scene::after,
+  html[data-report-slide] .ambient-orb,
+  html[data-report-slide] .project-figure * { animation-play-state: paused; }
   html[data-report-slide] .site-header { view-transition-name: masthead; }
   html[data-report-slide]::view-transition-group(masthead) { z-index: 3; }
   html[data-report-slide]::view-transition-old(root),
@@ -1349,8 +1353,8 @@ a.tech-tag:hover {
 }
 @keyframes report-in { from { transform: translateX(100%); } }
 @keyframes report-out { to { transform: translateX(100%); } }
-@keyframes work-away { to { transform: translateX(-24%); filter: brightness(.6); } }
-@keyframes work-back { from { transform: translateX(-24%); filter: brightness(.6); } }
+@keyframes work-away { to { transform: translateX(-24%); opacity: .6; } }
+@keyframes work-back { from { transform: translateX(-24%); opacity: .6; } }
 @keyframes detail-in { from { opacity: 0; transform: translateY(-6px); } }
 .disclosure__chevron { flex: none; font-size: 1.25rem; color: var(--accent); }
 .disclosure summary:hover h2 { color: var(--accent-strong); }

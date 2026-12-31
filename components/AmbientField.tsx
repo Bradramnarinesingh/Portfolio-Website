@@ -90,7 +90,7 @@ export function AmbientField() {
 
     const loop = (ts: number) => {
       animId = requestAnimationFrame(loop);
-      if (ts - lastFrame < INTERVAL) return;
+      if (ts - lastFrame < INTERVAL || document.documentElement.dataset.reportSlide) return;
       lastFrame = ts;
       draw();
       t += 0.006;
