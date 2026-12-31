@@ -1,3 +1,4 @@
+import { ReportContents } from "@/components/ReportTools";
 import { ReportLink } from "@/components/ReportMotion";
 import { siteConfig, type ProjectSummary } from "@/content/portfolio";
 
@@ -34,7 +35,7 @@ export function CaseStudyShell({ project, children }: CaseStudyShellProps) {
         }}
       >
         <div className="section-inner">
-          <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
             <ReportLink
               href="/#work"
               className="link-arrow"
@@ -54,12 +55,12 @@ export function CaseStudyShell({ project, children }: CaseStudyShellProps) {
                 rel="noopener noreferrer"
                 className="btn-ghost btn--sm"
               >
-                Repository <span aria-hidden="true">↗</span>
+                {project.slug === "inventory-management" ? "Demo source" : "Repository"} <span aria-hidden="true">↗</span>
               </a>
             )}
           </div>
 
-          <header className="pb-9">
+          <header className="pb-6">
             <h1
               style={{
                 margin: 0,
@@ -92,10 +93,10 @@ export function CaseStudyShell({ project, children }: CaseStudyShellProps) {
               ))}
             </div>
 
-            <div className="hairline-divider mt-9" />
+            <ReportContents slug={project.slug} />
           </header>
 
-          <div className="space-y-12">{children}</div>
+          <div className="report-body space-y-8 sm:space-y-10">{children}</div>
         </div>
       </div>
     </>

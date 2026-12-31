@@ -18,7 +18,7 @@ export default function InventoryManagementPage() {
       <InventorySandbox />
 
       <section aria-label="Schema and technical details" className="space-y-6 pt-4">
-        <details className="disclosure" open>
+        <details id="schema" className="disclosure" open>
           <summary>
             <div>
               <span className="section-label">Relational Schema</span>

@@ -169,7 +169,6 @@ export function Work() {
       data-highlighted={String(active)}
     >
       <div className="section-inner" style={{ position: "relative" }}>
-        <SectionDestinationHighlight active={active} pulseKey={pulseKey} />
 
         {/* Minimalist section label with light sweep */}
         <motion.div
@@ -186,10 +185,11 @@ export function Work() {
             id="work-label"
             className="section-label"
             data-highlighted={String(active)}
-            style={{ position: "relative", overflow: "hidden" }}
+            style={{ position: "relative" }}
           >
             Selected Work
-            <RevealSweep delay={0.3} />
+            <span className="label-sweep"><RevealSweep delay={0.3} /></span>
+            <SectionDestinationHighlight active={active} pulseKey={pulseKey} />
           </span>
           <div className="hairline-divider" style={{ flex: 1 }} />
         </motion.div>

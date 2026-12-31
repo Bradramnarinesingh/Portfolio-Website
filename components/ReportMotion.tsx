@@ -124,7 +124,14 @@ export function ReportMotion() {
       const link = path === "/" && from.startsWith("/projects/")
         ? main?.querySelector<HTMLAnchorElement>(`#work a[href="${from}"]`) : null;
       if (saved && saved.width === innerWidth) {
-        window.scrollTo({ top: saved.y, behavior: "instant" });
+        const restore = () => window.scrollTo({ top: saved.y, behavior: "instant" });
+        restore();
+        // Chromium may enqueue a smooth fragment jump after popstate. Cancel
+        // that jump before painting, only for the same saved history entry.
+        const key = entryKey();
+        requestAnimationFrame(() => {
+          if (entryKey() === key && (location.hash || scrollY !== saved.y)) restore();
+        });
       } else if (link) {
         link.scrollIntoView({ block: "center", behavior: "instant" });
       }

@@ -1,5 +1,6 @@
 "use client";
 
+import { CopyView, useSharedView } from "@/components/ReportTools";
 import { useMemo, useState } from "react";
 import {
   HOME_TYPE_LABELS,
@@ -22,6 +23,15 @@ export function HousingExplorer() {
   const [geo, setGeo] = useState<HousingGeography>("Peel");
   const [homeType, setHomeType] = useState<HomeTypeKey>("totalAll");
   const [showTable, setShowTable] = useState(false);
+
+  useSharedView(query => {
+    const area = GEOGRAPHIES.find(g => g === query.get("area"));
+    const type = HOME_TYPES.find(t => t === query.get("type"));
+    const selected = Number(query.get("year"));
+    if (area) setGeo(area);
+    if (type) setHomeType(type);
+    if (Number.isInteger(selected) && selected >= 2005 && selected <= 2022) setYear(selected);
+  });
 
   const series = useMemo(() => getSeriesByGeography(geo), [geo]);
 
@@ -80,7 +90,8 @@ export function HousingExplorer() {
   }
 
   const current = svgChart.dots.find(dot => dot.year === year);
-  const reference = getSeriesByGeography("Peel").find(row => row.year === year)?.[homeType];
+  const peel = useMemo(() => getSeriesByGeography("Peel"), []);
+  const reference = peel.find(row => row.year === year)?.[homeType];
   const difference = current && reference != null ? current.value - reference : null;
 
   return (
@@ -96,14 +107,17 @@ export function HousingExplorer() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowTable((prev) => !prev)}
-          aria-pressed={showTable}
-          className="btn btn--ghost btn--sm self-start sm:self-auto"
-        >
-          {showTable ? "Hide table" : "View data table"}
-        </button>
+        <div className="flex flex-wrap gap-2 items-center">
+          <CopyView anchor="explorer" params={{ area: geo, type: homeType, year: String(year) }} />
+          <button
+            type="button"
+            onClick={() => setShowTable((prev) => !prev)}
+            aria-pressed={showTable}
+            className="btn btn--ghost btn--sm self-start sm:self-auto"
+          >
+            {showTable ? "Hide table" : "View data table"}
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -224,10 +238,7 @@ export function HousingExplorer() {
             points={svgChart.polyline}
           />
           {svgChart.dots.map((dot) => (
-            <g key={dot.year}>
-              <circle cx={dot.x} cy={dot.y} r={dot.year === year ? 6 : 3.2} fill={dot.year === year ? "#7de0e2" : "#b0c4ff"} />
-              <title>{`${dot.year}: ${formatCurrency(dot.value)}`}</title>
-            </g>
+            <circle key={dot.year} cx={dot.x} cy={dot.y} r={dot.year === year ? 6 : 3.2} fill={dot.year === year ? "#7de0e2" : "#b0c4ff"} />
           ))}
           <text x="34" y="214" fill="#767b8a" fontSize="10" fontFamily="monospace">
             2005
@@ -238,12 +249,20 @@ export function HousingExplorer() {
           <text x="580" y="214" fill="#767b8a" fontSize="10" fontFamily="monospace">
             2022
           </text>
+          {current && (
+            <g pointerEvents="none" transform={`translate(${Math.max(106, Math.min(534, current.x))},${current.y < 62 ? current.y + 30 : current.y - 32})`}>
+              <rect x="-102" y="-17" width="204" height="34" rx="7" fill="#10172c" stroke="#36466a" />
+              <text textAnchor="middle" y="6" fill="#e6ebff" fontSize="18" fontWeight="500">
+                {year} · {formatCurrency(current.value)}
+              </text>
+            </g>
+          )}
         </svg>
         <label className="flex justify-between gap-2 flex-wrap text-sm mt-3" htmlFor="price-year">
           <span>{geo} · {year}</span>
           <strong className="font-mono text-[var(--accent-strong)]">{current ? formatCurrency(current.value) : "No sale price recorded"}</strong>
         </label>
-        <input id="price-year" aria-label="Explore resale year" type="range" min={2005} max={2022} value={year}
+        <input id="price-year" aria-valuetext={`${year}, ${current ? formatCurrency(current.value) : "no recorded price"}`} aria-label="Explore resale year" type="range" min={2005} max={2022} value={year}
           onChange={e => setYear(Number(e.currentTarget.value))}
           className="w-full h-8 accent-[var(--accent-teal)]" />
         {geo !== "Peel" && difference !== null &&

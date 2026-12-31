@@ -30,7 +30,6 @@ export function About() {
       data-highlighted={String(active)}
     >
       <div className="section-inner home-section__divided-inner" style={{ position: "relative" }}>
-        <SectionDestinationHighlight active={active} pulseKey={pulseKey} />
 
         <div className="editorial-split">
           <motion.div {...labelEnter} viewport={revealViewport}>
@@ -38,10 +37,11 @@ export function About() {
               id="about-label"
               className="section-label"
               data-highlighted={String(active)}
-              style={{ position: "relative", overflow: "hidden" }}
+              style={{ position: "relative" }}
             >
               About
-              <RevealSweep delay={0.3} />
+              <span className="label-sweep"><RevealSweep delay={0.3} /></span>
+              <SectionDestinationHighlight active={active} pulseKey={pulseKey} />
             </span>
           </motion.div>
 

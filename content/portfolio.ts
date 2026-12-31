@@ -57,7 +57,7 @@ export const featuredProjects: ProjectSummary[] = [
   {
     slug: "toronto-road-safety",
     title: "Toronto Road Safety Analytics",
-    subtitle: "PostgreSQL/PostGIS spatial analysis of 6,020 pedestrian collisions across 158 Toronto neighbourhoods (2022–2025).",
+    subtitle: "Our University of Toronto team studied collisions involving pedestrians. Explore how PostgreSQL and PostGIS reveal different patterns across 158 neighbourhoods when counts are adjusted for road length or population (2022–2025).",
     shortDescription:
       "Wexford/Maryvale ranked first for injury collisions and 40th per kilometre of road. Explore how the rankings change across 158 Toronto neighbourhoods.",
     category: "Geospatial Data Engineering",
@@ -76,7 +76,7 @@ export const featuredProjects: ProjectSummary[] = [
   {
     slug: "inventory-management",
     title: "Inventory Management System",
-    subtitle: "Retail SKU validation, multi-location stock tracking, and dry-run CSV import workflow.",
+    subtitle: "Preview a supplier CSV across two stores. The validator flags duplicate SKUs and barcodes before any inventory changes.",
     shortDescription:
       "Test a supplier file against two stores’ inventory. Catch duplicate SKUs, check the value of incoming stock and import only valid rows.",
     category: "Full-Stack & Data Workflows",
@@ -89,13 +89,14 @@ export const featuredProjects: ProjectSummary[] = [
       "Dry-run CSV import previewer flagging malformed rows and duplicate keys before commit, paired with formula-safe CSV export.",
     ],
     caseStudyPath: "/projects/inventory-management",
+    githubUrl: `${siteConfig.links.portfolioRepo}/blob/master/components/inventory/InventorySandbox.tsx`,
   },
   {
     slug: "news-credibility-classifier",
     title: "News Credibility Classifier",
-    subtitle: "Supervised TF-IDF and stylometric Keras text classification pipeline.",
+    subtitle: "See how a headline becomes input for a Keras classifier. The interactive demo shows preprocessing and the limits of using writing style to assess credibility.",
     shortDescription:
-      "Edit a headline and watch the words and punctuation change the inputs to a neural network. See what survives preprocessing.",
+      "Edit a headline to see which words and punctuation reach a Keras classifier and why those signals alone can’t establish accuracy.",
     category: "Applied Machine Learning",
     featured: true,
     accent: "rgba(138, 146, 255, 0.22)",
@@ -114,9 +115,9 @@ export const secondaryProjects: ProjectSummary[] = [
   {
     slug: "housing-price-prediction",
     title: "Housing Price Prediction (Peel Region)",
-    subtitle: "18-year Peel Region resale dataset explorer (2005–2022) and Gradient Boosting regression audit.",
+    subtitle: "Compare resale prices by municipality and home type from 2005 to 2022, then see why a Gradient Boosting model struggles to predict prices beyond its training period.",
     shortDescription:
-      "Compare 18 years of resale prices across Peel and explore where a tree-based forecast reaches its limits.",
+      "Compare 18 years of Peel resale prices and see where Gradient Boosting struggles to extrapolate.",
     category: "Data Analysis & Regression",
     featured: false,
     accent: "rgba(74, 186, 160, 0.2)",

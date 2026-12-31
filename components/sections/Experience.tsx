@@ -62,7 +62,6 @@ export function Experience() {
       data-highlighted={String(active)}
     >
       <div className="section-inner" style={{ position: "relative" }}>
-        <SectionDestinationHighlight active={active} pulseKey={pulseKey} />
 
         <motion.div
           {...headingEnter}
@@ -78,10 +77,11 @@ export function Experience() {
             id="experience-label"
             className="section-label"
             data-highlighted={String(active)}
-            style={{ position: "relative", overflow: "hidden" }}
+            style={{ position: "relative" }}
           >
             Experience
-            <RevealSweep delay={0.3} />
+            <span className="label-sweep"><RevealSweep delay={0.3} /></span>
+            <SectionDestinationHighlight active={active} pulseKey={pulseKey} />
           </span>
           <div className="hairline-divider" style={{ flex: 1 }} />
           <Link

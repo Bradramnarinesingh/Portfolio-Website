@@ -23,13 +23,52 @@ export function Navigation() {
   const [openForPath, setOpenForPath] = useState<string | null>(null);
   const pathname = usePathname();
   const open = openForPath === pathname;
+  const [visible, setVisible] = useState<HomeSectionId | null>(null);
+  const active = pathname.startsWith("/projects/") ? "work" : pathname === "/" ? visible : null;
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 36);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    let frame = 0;
+    const sections = pathname === "/" ? NAV_LINKS.map(({ sectionId }) => ({
+      sectionId, label: document.getElementById(sectionId + "-label"), top: Infinity,
+    })) : [];
+    let bottomY = Infinity;
+    const measure = () => {
+      for (const section of sections) {
+        const label = section.label;
+        if (!label) continue;
+        // Layout coordinates exclude in-progress reveal transforms.
+        let top = 0;
+        for (let el: HTMLElement | null = label; el; el = el.offsetParent as HTMLElement | null) top += el.offsetTop;
+        section.top = top;
+      }
+      bottomY = document.documentElement.scrollHeight - innerHeight - 2;
+      schedule();
+    };
+    const sync = () => {
+      frame = 0;
+      setScrolled(window.scrollY > 36);
+      if (!sections.length) return;
+      const line = Math.max(120, innerHeight * 0.32);
+      const bottom = scrollY >= bottomY;
+      let next: HomeSectionId | null = null;
+      for (const { sectionId, top } of sections) {
+        if (top <= scrollY + line) next = sectionId;
+      }
+      setVisible(bottom ? "contact" : next);
+    };
+    const schedule = () => { frame ||= requestAnimationFrame(sync); };
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", measure);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -74,6 +113,7 @@ export function Navigation() {
     event: React.MouseEvent<HTMLAnchorElement>,
     sectionId: HomeSectionId
   ) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     close();
     if (pathname === "/") {
       event.preventDefault();
@@ -130,6 +170,7 @@ export function Navigation() {
                 <Link
                   key={label}
                   href={href}
+                  aria-current={active === sectionId ? "location" : undefined}
                   className="nav-desktop__link"
                   onClick={(e) => handleSectionClick(e, sectionId)}
                 >
@@ -198,6 +239,7 @@ export function Navigation() {
                 >
                   <Link
                     href={href}
+                    aria-current={active === sectionId ? "location" : undefined}
                     className="nav-mobile__link"
                     onClick={(e) => handleSectionClick(e, sectionId)}
                   >
@@ -213,6 +255,7 @@ export function Navigation() {
               >
                 <Link
                   href={siteConfig.links.resumePage}
+                  aria-current={pathname === "/resume" ? "page" : undefined}
                   className="btn-ghost nav-mobile__resume"
                   onClick={close}
                 >
