@@ -184,7 +184,7 @@ footer {
 
 .home-section__divided-inner {
   border-top: 1px solid var(--border);
-  padding-top: 3.25rem;
+  padding-top: 3rem;
 }
 
 .exp-row {
@@ -208,7 +208,7 @@ footer {
   }
 
   .home-section__divided-inner {
-    padding-top: 4.25rem;
+    padding-top: 4rem;
   }
 
   .exp-row {
@@ -225,55 +225,23 @@ footer {
    NAVIGATION DESTINATION HIGHLIGHT (2.5s ambient glow + sweep)
    ================================================================ */
 
-.section-highlight-layer {
-  position: absolute;
-  inset: -1.5rem 0 auto 0;
-  height: 180px;
-  pointer-events: none;
-  overflow: visible;
-  z-index: 0;
-}
-
-.section-highlight-glow {
-  position: absolute;
-  top: -32px;
-  left: -32px;
-  width: 360px;
-  max-width: 85vw;
-  height: 136px;
-  background: radial-gradient(
-    ellipse at 42% 48%,
-    rgba(130, 162, 255, 0.16) 0%,
-    rgba(92, 184, 214, 0.06) 40%,
-    transparent 68%
-  );
-  opacity: 0;
-  animation: section-glow-fade 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.section-highlight-sweep-track {
-  position: absolute;
-  top: 1.5rem;
-  left: 0;
-  right: 0;
-  height: 2px;
-  overflow: hidden;
-}
-
-.section-highlight-sweep {
+.label-sweep {
   position: absolute;
   inset: 0;
-  height: 1px;
-  background: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(155, 180, 255, 0.52) 42%,
-    rgba(98, 190, 214, 0.35) 65%,
-    transparent 100%
-  );
-  transform: translateX(-100%);
-  opacity: 0;
-  animation: section-sweep-run 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.08s forwards;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The ellipse reaches zero alpha inside every edge of its own box.
+   Only the entrance streak is clipped. The bloom follows the label. */
+.section-highlight-glow {
+  position: absolute;
+  inset: -4.5rem -8rem;
+  pointer-events: none;
+  background: radial-gradient(ellipse 49% 48% at center,
+    rgb(134 162 255 / .19), rgb(97 141 244 / .09) 38%,
+    rgb(92 184 214 / .025) 70%, rgb(92 184 214 / 0) 100%);
+  animation: section-glow-fade 2.5s ease-out both;
 }
 
 @keyframes section-glow-fade {
@@ -281,13 +249,6 @@ footer {
   14%  { opacity: 1; transform: scale(1); }
   65%  { opacity: 0.65; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.02); }
-}
-
-@keyframes section-sweep-run {
-  0%   { opacity: 0; transform: translateX(-100%); }
-  18%  { opacity: 1; }
-  80%  { opacity: 0.6; }
-  100% { opacity: 0; transform: translateX(100%); }
 }
 
 .section-label[data-highlighted="true"] {
@@ -633,21 +594,23 @@ footer {
   position: absolute;
   bottom: -4px;
   left: 0;
-  width: 0;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
   height: 1px;
   background: linear-gradient(to right, rgba(130, 150, 255, 0.45), transparent);
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nav-desktop__link:hover,
-.nav-desktop__link[aria-current="page"] {
+.nav-desktop__link[aria-current] {
   color: var(--text-primary);
   text-shadow: 0 0 14px rgba(130, 160, 255, 0.22);
 }
 
 .nav-desktop__link:hover::after,
-.nav-desktop__link[aria-current="page"]::after {
-  width: 100%;
+.nav-desktop__link[aria-current]::after {
+  transform: scaleX(1);
 }
 
 .nav-resume {
@@ -1268,7 +1231,6 @@ a.tech-tag:hover {
     opacity: 0.5 !important;
   }
 
-  .section-highlight-sweep,
   .section-highlight-glow {
     display: none !important;
   }
@@ -1434,4 +1396,47 @@ a.tech-tag:hover {
 #main-content h1:focus { outline: none; }
 @media (any-pointer: coarse) {
   .field-input, .field-select { font-size: 1rem; }
+}
+
+
+:root { --control-motion: 180ms cubic-bezier(.22,1,.36,1); }
+.section-label[data-highlighted], .nav-mobile__link {
+  transition: color var(--control-motion), text-shadow var(--control-motion);
+}
+.nav-mobile__link[aria-current], .nav-resume[aria-current] { color: var(--accent-strong); }
+.nav-desktop__link:active, .nav-mobile__link:active, .link-arrow:active { color: var(--accent); }
+
+.report-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  margin-top: 1.25rem;
+  padding-block: .375rem;
+  border-block: 1px solid var(--border);
+}
+.report-links a, .copy-view {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  font-size: .8125rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--control-motion), transform var(--control-motion);
+}
+.copy-view { justify-content: center; min-width: 5rem; }
+.report-links a:is(:hover,:focus-visible), .copy-view:is(:hover,:focus-visible) { color: var(--accent-strong); }
+.report-links a:active, .copy-view:active { transform: scale(.97); }
+.report-body [id] { scroll-margin-top: 1rem; }
+.report-body summary { transition: color var(--control-motion); }
+.report-body summary h2 { transition: color var(--control-motion); line-height: 1.4; }
+.reading-ring { position: absolute; inset: -1px; width: calc(100% + 2px); color: var(--accent); transform: rotate(-90deg); pointer-events: none; }
+.map-feedback { min-height: 1.35rem; color: var(--accent-strong); font-size: .8125rem; }
+#map path:focus-visible { stroke: white; stroke-width: 3; }
+@media (pointer: coarse) {
+  .report-links a, .copy-view, .report-body button.btn--sm { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .report-links a:active, .copy-view:active { transform: none; }
 }

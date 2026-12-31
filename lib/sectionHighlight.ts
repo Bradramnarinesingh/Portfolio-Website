@@ -120,6 +120,8 @@ export function useSectionHighlight(sectionId: HomeSectionId): {
 
     const onCustomHighlight = (event: Event) => {
       const detail = (event as CustomEvent<{ id?: string }>).detail;
+      cleanup();
+      setActive(false);
       if (detail?.id === sectionId) {
         scheduleHighlight();
       }
@@ -141,7 +143,13 @@ export function useSectionHighlight(sectionId: HomeSectionId): {
       // Ignore storage errors
     }
 
+    const cancel = () => {
+      cleanup();
+      setActive(false);
+    };
+    window.addEventListener("popstate", cancel);
     return () => {
+      window.removeEventListener("popstate", cancel);
       cleanup();
       window.removeEventListener(HIGHLIGHT_EVENT, onCustomHighlight);
     };

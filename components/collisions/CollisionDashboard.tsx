@@ -112,7 +112,7 @@ export function CollisionDashboard({
       />
 
       {/* Temporal Trends & Seasonality */}
-      <div className="panel p-5 sm:p-6 space-y-6">
+      <div id="trends" className="panel p-5 sm:p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="section-label">Temporal Patterns</span>
@@ -345,7 +345,7 @@ export function CollisionDashboard({
 
       {/* Notable Rank Reversals & Top 10 vs Other 148 */}
       {notableRankShifts.length > 0 && (
-        <div className="space-y-4">
+        <div id="rankings" className="space-y-4">
           <div>
             <span className="section-label">Rank Reversals</span>
             <h2 className="m-0 mt-1.5 text-lg font-semibold text-[var(--text-primary)]">

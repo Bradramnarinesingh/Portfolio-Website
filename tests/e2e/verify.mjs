@@ -205,6 +205,11 @@ async function run() {
       await navPage.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "About" }).click();
       await navPage.waitForURL("**/#about");
       await navPage.locator("#about[data-highlighted='true']").waitFor({ state: "visible", timeout: 2500 });
+      await navPage.locator('#about-label .section-highlight-glow').waitFor({ state: "visible" });
+      await navPage.locator('.nav-desktop__link[href="/#about"][aria-current="location"]').waitFor();
+      await workLink.click();
+      await navPage.locator("#work-label .section-highlight-glow").waitFor();
+      assert.equal(await navPage.locator(".section-highlight-glow").count(), 1);
       await navCtx.close();
 
       // Interactive tests: Mobile navigation unmounted when closed, animated mount/unmount,
@@ -294,30 +299,38 @@ async function run() {
         const page = await browser.newPage({ hasTouch: width === 390, viewport: { width, height: 844 } });
         await page.goto(BASE_URL, { waitUntil: "networkidle" });
         const card = page.locator('.work-card[href="/projects/housing-price-prediction"]');
-        const homeY = await card.evaluate(el => {
+        await card.evaluate(el => {
+          // A reveal or Playwright auto-scroll may move the card before activation.
+          el.addEventListener("click", () => { document.body.dataset.departure = String(scrollY); }, { once: true });
           el.scrollIntoView({ block: "center", behavior: "instant" });
-          return scrollY;
         });
         const original = await card.elementHandle();
         await card.click();
         await page.waitForURL("**/projects/housing-price-prediction");
+        const homeY = Number(await page.locator("body").getAttribute("data-departure"));
+        assert.ok(homeY > 0);
         await page.waitForFunction(() => !document.documentElement.dataset.reportSlide);
         await page.locator("#price-year").press("Home");
-        const reportY = await page.evaluate(() => {
+        await page.locator("#price-year").blur();
+        const reportY = await page.evaluate(async () => {
           window.scrollTo({ top: 610, behavior: "instant" });
           document.addEventListener("animationstart", e => {
             if (/^(report|work)-/.test(e.animationName)) document.body.dataset.duplicateSlide = "yes";
           });
+          await new Promise(requestAnimationFrame);
           return scrollY;
         });
         await page.goBack();
+        assert.ok(reportY > 0);
         await card.waitFor({ state: "visible" });
         assert.ok(await original.evaluate(el => el.isConnected && el.getClientRects().length > 0));
-        assert.equal(await page.evaluate(() => scrollY), homeY);
+        const settledY = () => page.evaluate(() => new Promise(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve(scrollY)))));
+        assert.equal(await settledY(), homeY);
         await page.goForward();
         await page.locator("#price-year").waitFor({ state: "visible" });
         assert.equal(await page.locator("#price-year").inputValue(), "2005");
-        assert.equal(await page.evaluate(() => scrollY), reportY);
+        assert.equal(await settledY(), reportY);
         assert.equal(await page.locator("body").getAttribute("data-duplicate-slide"), null);
         assert.equal(await page.locator("main").evaluate(el => el.getAnimations().length), 0);
         await page.close();
@@ -327,7 +340,7 @@ async function run() {
       const colCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const colPage = await colCtx.newPage();
       await colPage.goto(`${BASE_URL}/projects/toronto-road-safety`, { waitUntil: "networkidle" });
-      const polyCount = await colPage.locator("svg[role='img'] path[role='button']").count();
+      const polyCount = await colPage.locator("#map svg[role='group'] path[role='button']").count();
       assert.equal(polyCount, 158, `Expected 158 neighbourhood choropleth polygons, found ${polyCount}`);
       await colPage.getByRole("tab", { name: "Per Road km" }).click();
       await colPage.getByText("Yonge-Bay Corridor").first().waitFor({ state: "visible" });
@@ -347,6 +360,10 @@ async function run() {
         await disclosure.evaluate(async el => Promise.all(el.getAnimations().map(a => a.finished)));
         await colPage.waitForFunction(expected => document.querySelector("details.disclosure").open === expected, open);
       }
+      await colPage.goto(`${BASE_URL}/projects/toronto-road-safety?metric=road_length&pins=119#validation`, { waitUntil: "networkidle" });
+      await colPage.locator("#validation[open]").waitFor();
+      assert.equal(await colPage.locator('#map path[aria-pressed="true"]').count(), 1);
+      assert.equal(await colPage.getByRole("tab", { name: "Per Road km" }).getAttribute("aria-selected"), "true");
       await colCtx.close();
 
       // Interactive tests: Inventory Management CRUD + CSV validation
@@ -380,6 +397,24 @@ async function run() {
       await housePage.getByText("+317.2%").first().waitFor({ state: "visible" });
       await housePage.getByRole("slider", { name: "Explore resale year" }).press("Home");
       await housePage.getByText("Brampton · 2005").waitFor({ state: "visible" });
+      await houseCtx.grantPermissions(["clipboard-read", "clipboard-write"]);
+      const historyLength = await housePage.evaluate(() => history.length);
+      await housePage.getByRole("button", { name: "Copy view" }).click();
+      await housePage.getByRole("button", { name: "Copied" }).waitFor();
+      assert.equal(await housePage.evaluate(() => history.length), historyLength);
+      const view = await housePage.evaluate(() => navigator.clipboard.readText());
+      assert.equal(new URL(view).origin, BASE_URL);
+      await housePage.goto(view, { waitUntil: "networkidle" });
+      await housePage.getByText("Brampton · 2005").waitFor();
+      await housePage.evaluate(() => window.scrollTo({ top: 780, behavior: "instant" }));
+      await housePage.getByRole("link", { name: "Selected Work", exact: true }).evaluate(link => link.click());
+      await housePage.waitForURL("**/#work");
+      await housePage.waitForFunction(() => !document.documentElement.dataset.reportSlide);
+      await housePage.goBack();
+      await housePage.locator("#price-year").waitFor({ state: "visible" });
+      // Allow any browser-initiated fragment scroll to complete.
+      await housePage.waitForTimeout(650);
+      assert.equal(await housePage.evaluate(() => scrollY), 780);
       await houseCtx.close();
 
       // Interactive tests: Reduced motion + custom 404 page

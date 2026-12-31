@@ -29,7 +29,7 @@ export default function NewsCredibilityClassifierPage() {
 
       {/* Deeper Model Architecture & Honest Audit Below */}
       <section aria-label="Architecture and evaluation audit" className="space-y-6 pt-4">
-        <details className="disclosure" open>
+        <details id="model" className="disclosure" open>
           <summary>
             <div>
               <span className="section-label">Model Architecture</span>
@@ -73,7 +73,7 @@ export default function NewsCredibilityClassifierPage() {
           </div>
         </details>
 
-        <details className="disclosure">
+        <details id="evaluation" className="disclosure">
           <summary>
             <div>
               <span className="section-label">Evaluation</span>

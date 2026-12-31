@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { DURATION, EASE_FLUID } from "@/lib/motion";
 
@@ -12,6 +13,8 @@ import { DURATION, EASE_FLUID } from "@/lib/motion";
  *   iOS Safari's full-width bottom toolbar tint sampler.
  */
 export function ScrollToTop() {
+  const report = usePathname().startsWith("/projects/");
+  const ring = useRef<SVGCircleElement>(null);
   const [visible, setVisible] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
 
@@ -43,6 +46,29 @@ export function ScrollToTop() {
     };
   }, []);
 
+  useEffect(() => {
+    const circle = ring.current;
+    if (!report || !visible || navOpen || !circle) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const range = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      circle.style.strokeDashoffset = String(1 - Math.min(1, Math.max(0, scrollY / range)));
+    };
+    const schedule = () => { frame ||= requestAnimationFrame(update); };
+    const observer = new ResizeObserver(schedule);
+    observer.observe(document.body);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    update();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [report, visible, navOpen]);
+
   const handleClick = () => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({
@@ -68,6 +94,12 @@ export function ScrollToTop() {
           whileTap={{ scale: 0.94, transition: { duration: 0.12, ease: EASE_FLUID } }}
           transition={{ duration: 0.2, ease: EASE_FLUID }}
         >
+          {report && (
+            <svg className="reading-ring" viewBox="0 0 44 44" aria-hidden="true">
+              <circle ref={ring} cx="22" cy="22" r="21" fill="none" stroke="currentColor"
+                strokeWidth="1.5" pathLength="1" strokeDasharray="1" strokeDashoffset="1" />
+            </svg>
+          )}
           <svg
             width="16"
             height="16"

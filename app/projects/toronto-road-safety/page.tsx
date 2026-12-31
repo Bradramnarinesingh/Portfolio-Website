@@ -62,7 +62,7 @@ export default function TorontoRoadSafetyPage() {
       {/* Deeper Technical Details — Expandable to keep reading flow calm */}
       <section aria-label="Technical architecture and methodology" className="space-y-6 pt-4">
         {/* 1. Architecture & PostGIS SQL */}
-        <details className="disclosure" open>
+        <details id="sql" className="disclosure" open>
           <summary>
             <div>
               <span className="section-label">Database Architecture &amp; SQL</span>
@@ -96,7 +96,7 @@ export default function TorontoRoadSafetyPage() {
         </details>
 
         {/* 2. Data Quality Audit & Population Reconciliation */}
-        <details className="disclosure">
+        <details id="validation" className="disclosure">
           <summary>
             <div>
               <span className="section-label">Validation &amp; Reconciliation</span>
@@ -173,7 +173,7 @@ export default function TorontoRoadSafetyPage() {
         </details>
 
         {/* 3. Methodology, Caveats & Collective Attribution */}
-        <details className="disclosure">
+        <details id="method" className="disclosure">
           <summary>
             <div>
               <span className="section-label">Methodology &amp; Attribution</span>

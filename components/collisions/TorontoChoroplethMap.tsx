@@ -1,5 +1,6 @@
 "use client";
 
+import { CopyView, useSharedView } from "@/components/ReportTools";
 import { useMemo, useState } from "react";
 import {
   DENOMINATOR_LENSES,
@@ -53,6 +54,19 @@ export function TorontoChoroplethMap({
     }
     return map;
   }, [neighbourhoods]);
+
+  useSharedView(query => {
+    const lens = DENOMINATOR_LENSES.find(item => item.id === query.get("metric"));
+    if (lens) {
+      onMetricChange(lens.id);
+      setSortBy(lens.id);
+    }
+    const pins = query.get("pins");
+    if (pins !== null) {
+      const ids = [...new Set(pins.split(",").filter(id => byId.has(id)))];
+      if (!pins || ids.length) setSelectedIds(ids.slice(0, 2));
+    }
+  });
 
   const bins = useMemo(() => {
     const vals = neighbourhoods
@@ -145,7 +159,7 @@ export function TorontoChoroplethMap({
   const hasFullGeoJson = projectedPaths.length > 0 && neighbourhoods.length >= 150;
 
   return (
-    <div className="space-y-6">
+    <div id="map" className="space-y-6">
       {/* Unified metric switcher + search bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div
@@ -170,7 +184,7 @@ export function TorontoChoroplethMap({
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="w-full sm:w-52">
             <label htmlFor="road-safety-search" className="sr-only">
               Search Toronto neighbourhoods
@@ -184,6 +198,7 @@ export function TorontoChoroplethMap({
               className="field-input"
             />
           </div>
+          <CopyView anchor="map" params={{ metric, pins: selectedIds.join(",") }} />
           <button type="button" onClick={resetExplorer} className="btn btn--ghost btn--sm">
             Reset
           </button>
@@ -202,13 +217,17 @@ export function TorontoChoroplethMap({
           <div className="lg:col-span-8 panel p-4 sm:p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--text-muted)]">
               <span>{activeLens.label} · {activeLens.unit}</span>
-              <span>Click any neighbourhood to compare (up to 2)</span>
+              <span>Select up to two neighbourhoods</span>
             </div>
 
+            <div className="map-feedback" role="status">
+              {searchQuery.trim() ? `${filteredAndSorted.length} matches · ` : ""}
+              {comparedRecords.map(row => row.name).join(" + ") || "No neighbourhoods pinned"}
+            </div>
             <svg
               viewBox="0 0 760 440"
               className="w-full h-auto block"
-              role="img"
+              role="group"
               aria-label={`Choropleth map of Toronto 158 neighbourhoods shaded by ${activeLens.label}`}
             >
               {projectedPaths.map((poly) => {
@@ -244,6 +263,7 @@ export function TorontoChoroplethMap({
                     onMouseEnter={() => setHoveredId(poly.id)}
                     onMouseLeave={() => setHoveredId(null)}
                     onFocus={() => setHoveredId(poly.id)}
+                    onBlur={() => setHoveredId(null)}
                     onClick={() => toggleSelection(poly.id)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {

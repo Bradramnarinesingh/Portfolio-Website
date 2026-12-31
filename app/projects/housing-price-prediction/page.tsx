@@ -18,7 +18,7 @@ export default function HousingPricePredictionPage() {
       <HousingExplorer />
 
       <section aria-label="Modelling notes and audit" className="space-y-6 pt-4">
-        <details className="disclosure" open>
+        <details id="modelling" className="disclosure" open>
           <summary>
             <div>
               <span className="section-label">Implementation &amp; Audit</span>
