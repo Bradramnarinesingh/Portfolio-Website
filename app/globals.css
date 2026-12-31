@@ -1446,6 +1446,7 @@ a.tech-tag:hover {
 @media (prefers-reduced-motion: no-preference) {
   html[data-expand-card] {
     --expand-time: 360ms;
+    overflow-anchor: none;
     --expand-ease: cubic-bezier(.25,.8,.22,1);
   }
   html[data-expand-card] :is(.work-card[href="/projects/inventory-management"], header[data-report="inventory-management"]) {

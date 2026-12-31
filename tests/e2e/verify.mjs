@@ -88,11 +88,11 @@ async function run() {
       // runner and build. Suppress only the prototype attribute for the control.
       for (const width of [1440, 390, 768, 884, 1280]) {
         const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width !== 1440 });
-        await page.goto(BASE_URL, { waitUntil: "networkidle" });
+        await page.goto(BASE_URL + "/#work", { waitUntil: "networkidle" });
         const card = page.locator('#work a[href="/projects/inventory-management"]');
         await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
         await page.waitForTimeout(700);
-        const y = await page.evaluate(() => scrollY);
+        await card.evaluate(el => el.addEventListener("click", () => { window.departureY = scrollY; }));
         await page.evaluate(() => {
           const start = document.startViewTransition.bind(document);
           document.startViewTransition = update => {
@@ -127,7 +127,8 @@ async function run() {
             assert.equal(result.expand, expand);
             assert.equal(result.slide, !expand);
           }
-          assert.ok(Math.abs(await page.evaluate(() => scrollY) - y) <= 1);
+          const [before, after] = await page.evaluate(() => [window.departureY, scrollY]);
+          assert.ok(Math.abs(after - before) <= 1, `width ${width}: ${before} -> ${after}`);
         }
         await page.close();
       }

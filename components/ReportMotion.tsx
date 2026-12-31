@@ -149,6 +149,12 @@ export function ReportMotion() {
         ? main?.querySelector<HTMLAnchorElement>(`#work a[href="${from}"]`) : null;
       if (saved && saved.width === innerWidth) {
         const restore = () => window.scrollTo({ top: saved.y, behavior: "instant" });
+        // A retained grid may settle while the browser captures the new view.
+        if (job?.transition && document.documentElement.dataset.expandCard) {
+          void job.transition.ready.then(() => {
+            if (visit === job && scrollY !== saved.y) restore();
+          }, () => {});
+        }
         restore();
         // Chromium may enqueue a smooth fragment jump after popstate. Cancel
         // that jump before painting, only for the same saved history entry.
