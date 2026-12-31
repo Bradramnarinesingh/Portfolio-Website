@@ -11,6 +11,35 @@ import { useEffect, useRef } from "react";
 export function AmbientField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  // Move a single viewport-sized scene without a fixed edge layer on iOS.
+  // Scroll events already follow display updates. Avoid layout reads here.
+  useEffect(() => {
+    const scene = canvasRef.current?.closest<HTMLElement>(".ambient-scene");
+    if (!scene) return;
+    const touch = window.matchMedia("(any-pointer: coarse)");
+    const follow = () => {
+      scene.style.transform = `translate3d(0, ${window.scrollY}px, 0)`;
+    };
+    const detach = () => {
+      window.removeEventListener("scroll", follow);
+      window.removeEventListener("pageshow", follow);
+      scene.style.removeProperty("transform");
+    };
+    const sync = () => {
+      detach();
+      if (!touch.matches) return;
+      follow();
+      window.addEventListener("scroll", follow, { passive: true });
+      window.addEventListener("pageshow", follow);
+    };
+    sync();
+    touch.addEventListener("change", sync);
+    return () => {
+      detach();
+      touch.removeEventListener("change", sync);
+    };
+  }, []);
+
   useEffect(() => {
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const canvas = canvasRef.current;

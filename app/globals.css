@@ -412,9 +412,35 @@ footer {
    Layer 3: canvas interference field (AmbientField component)
    ================================================================ */
 
+.ambient-scene {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Keep decorative pixels in the scrolling document on touch devices.
+   Clip only the scene so its translation cannot extend the scroll range. */
+@media (any-pointer: coarse) {
+  body { position: relative; }
+  .ambient-track {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .ambient-scene {
+    position: absolute;
+    will-change: transform;
+  }
+}
+
 .ambient-bg,
 .ambient-field {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   width: 100%;
@@ -756,37 +782,6 @@ footer {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: rgba(5, 8, 20, 0.96);
-  }
-}
-
-/* WebKit neutral backdrop-filter opt-out (PredominantColorType::Multiple):
-   prevents iOS Safari from sampling the fixed animated background as a solid
-   bar behind the top status bar and bottom floating URL bar. */
-.safari-edge-optout {
-  display: none;
-}
-
-@supports (-webkit-touch-callout: none) {
-  .safari-edge-optout {
-    display: block;
-    position: fixed;
-    left: 0;
-    width: 100%;
-    height: 12px;
-    background-color: transparent;
-    -webkit-backdrop-filter: saturate(100%);
-    backdrop-filter: saturate(100%);
-    pointer-events: none;
-  }
-
-  .safari-edge-optout--top {
-    top: 0;
-    z-index: 99;
-  }
-
-  .safari-edge-optout--bottom {
-    bottom: 0;
-    z-index: 999;
   }
 }
 
@@ -1274,7 +1269,7 @@ a.tech-tag:hover {
   .no-print,
   .ambient-bg,
   .ambient-field,
-  .safari-edge-optout,
+  .ambient-track,
   header.site-header,
   footer.site-footer {
     display: none !important;

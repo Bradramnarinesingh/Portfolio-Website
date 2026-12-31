@@ -105,21 +105,21 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
         {/* Original three-layer atmospheric midnight-blue field */}
-        <div className="ambient-bg" aria-hidden="true">
-          <div className="ambient-orb ambient-orb--1" />
-          <div className="ambient-orb ambient-orb--2" />
+        <div className="ambient-track" aria-hidden="true">
+          <div className="ambient-scene">
+            <div className="ambient-bg">
+              <div className="ambient-orb ambient-orb--1" />
+              <div className="ambient-orb ambient-orb--2" />
+            </div>
+            <AmbientField />
+          </div>
         </div>
-        <AmbientField />
 
         <MotionProvider>
           {children}
           <ScrollToTop />
         </MotionProvider>
         {process.env.VERCEL === "1" ? <Analytics /> : null}
-
-        {/* WebKit neutral backdrop-filter opt-out preventing Safari edge tinting */}
-        <div className="safari-edge-optout safari-edge-optout--top" aria-hidden="true" />
-        <div className="safari-edge-optout safari-edge-optout--bottom" aria-hidden="true" />
       </body>
     </html>
   );

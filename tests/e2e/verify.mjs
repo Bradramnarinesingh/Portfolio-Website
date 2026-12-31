@@ -209,8 +209,8 @@ async function run() {
 
       // Interactive tests: Mobile navigation unmounted when closed, animated mount/unmount,
       // Escape close, transparent mobile header on scroll, route-change auto-close,
-      // scroll-to-top hiding while menu open, and Safari toolbar sentinel presence
-      const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      // scroll-to-top hiding while menu open, and touch background positioning
+      const mobileCtx = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } });
       const mobilePage = await mobileCtx.newPage();
       await mobilePage.goto(BASE_URL, { waitUntil: "networkidle" });
       assert.equal(
@@ -223,20 +223,22 @@ async function run() {
         0,
         "Closed mobile navigation overlay must not remain mounted in the DOM"
       );
-      assert.equal(
-        await mobilePage.locator(".safari-edge-optout--top").count(),
-        1,
-        "Expected top WebKit neutral backdrop-filter edge opt-out"
-      );
-      assert.equal(
-        await mobilePage.locator(".safari-edge-optout--bottom").count(),
-        1,
-        "Expected bottom WebKit neutral backdrop-filter edge opt-out"
-      );
+      assert.equal(await mobilePage.locator(".safari-edge-optout").count(), 0);
+      for (const selector of [".ambient-scene", ".ambient-bg", ".ambient-field"]) {
+        assert.equal(
+          await mobilePage.locator(selector).evaluate((el) => getComputedStyle(el).position),
+          "absolute",
+          `Unexpected touch background positioning for ${selector}`
+        );
+      }
 
       // Scroll down on mobile and confirm full-width header background stays completely transparent
       await mobilePage.evaluate(() => window.scrollTo(0, 900));
       await mobilePage.waitForTimeout(250);
+      await mobilePage.waitForFunction(() => {
+        const rect = document.querySelector(".ambient-scene")?.getBoundingClientRect();
+        return window.scrollY > 0 && rect && Math.abs(rect.top) < 1 && rect.bottom >= innerHeight - 1;
+      });
       const mobileHeaderBg = await mobilePage.evaluate(() =>
         window.getComputedStyle(document.querySelector(".site-header")).backgroundColor
       );
