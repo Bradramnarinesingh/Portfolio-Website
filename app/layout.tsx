@@ -3,9 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Analytics } from "@vercel/analytics/next";
 import { siteConfig } from "@/content/portfolio";
-import { MotionProvider } from "@/components/MotionProvider";
-import { AmbientField } from "@/components/AmbientField";
-import { ScrollToTop } from "@/components/ScrollToTop";
+import { SiteBackdropChrome } from "@/components/SiteBackdropChrome";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -104,20 +102,8 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
-        {/* Original three-layer atmospheric midnight-blue field */}
-        <div className="ambient-bg" aria-hidden="true">
-          <div className="ambient-orb ambient-orb--1" />
-          <div className="ambient-orb ambient-orb--2" />
-        </div>
-        <AmbientField />
-
-        <MotionProvider>
-          {children}
-          <ScrollToTop />
-        </MotionProvider>
+        <SiteBackdropChrome>{children}</SiteBackdropChrome>
         {process.env.VERCEL === "1" ? <Analytics /> : null}
-        {/* Narrowly scoped iOS Safari bottom toolbar transparency sentinel */}
-        <div className="safari-toolbar-sentinel" aria-hidden="true" />
       </body>
     </html>
   );
