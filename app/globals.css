@@ -1354,21 +1354,7 @@ a.tech-tag:hover {
 .disclosure__chevron { flex: none; font-size: 1.25rem; color: var(--accent); }
 .disclosure summary:hover h2 { color: var(--accent-strong); }
 
-.featured-projects { container-type: inline-size; }
 .work-card { display: flex; flex-direction: column; }
-/* Match the grid's two-column range. Give an odd final card a landscape layout. */
-@container (calc(620px + 1.125rem) <= width < calc(930px + 2.25rem)) {
-  .featured-projects > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .featured-projects > :last-child:nth-child(odd) .work-card {
-    display: grid;
-    grid-template-columns: 38% 1fr;
-    column-gap: 1.5rem;
-  }
-  .featured-projects > :last-child:nth-child(odd) .project-figure {
-    grid-row: 1 / 4;
-    margin: auto 0;
-  }
-}
 .project-figure {
   position: relative;
   isolation: isolate;

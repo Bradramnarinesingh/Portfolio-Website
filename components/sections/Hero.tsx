@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { ReportLink as Link } from "@/components/ReportMotion";
 import { motion } from "framer-motion";
 import { siteConfig } from "@/content/portfolio";
 import { DURATION, EASE_BLUR, EASE_CINEMATIC } from "@/lib/motion";

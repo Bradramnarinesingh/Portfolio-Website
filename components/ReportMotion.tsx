@@ -14,15 +14,19 @@ let pending: { path: string; done: () => void } | null = null;
 // links retain their browser behaviour. The old frame stays visible until commit.
 export function ReportLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
   const router = useRouter();
-  const back = href === "/#work";
+  const target = href.split("#")[0];
+  const back = target === "/";
   return <Link {...props} href={href} onNavigate={(event) => {
+    if (!target || target === location.pathname) return;
     event.preventDefault();
     if (pending) return;
-    if (!back) source = { path: href, y: scrollY, width: innerWidth };
-    const target = back ? "/" : href;
+    const restore = href === "/#work" && source?.path === location.pathname && !location.hash;
+    if (!restore) {
+      source = location.pathname === "/" && target.startsWith("/projects/")
+        ? { path: target, y: scrollY, width: innerWidth } : null;
+    }
     const go = () => {
-      if (back && source?.path === location.pathname && !location.hash) router.back();
-      else if (back) router.replace(href, { scroll: false });
+      if (restore) router.back();
       else router.push(href, { scroll: false });
     };
     if (!document.startViewTransition || reduced()) return go();
@@ -55,9 +59,8 @@ export function ReportMotion() {
     const from = previous.current;
     previous.current = path;
     if (from === path) return;
-    const entering = from === "/" && path.startsWith("/projects/");
-    const returning = path === "/" && from.startsWith("/projects/") &&
-      (!location.hash || location.hash === "#work" || pending?.path === "/");
+    const entering = path === "/resume" || path.startsWith("/projects/");
+    const returning = path === "/";
     const main = document.getElementById("main-content");
     if (entering && !location.hash) {
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -66,7 +69,7 @@ export function ReportMotion() {
         title.tabIndex = -1;
         title.focus({ preventScroll: true });
       }
-    } else if (returning) {
+    } else if (returning && source?.path === from) {
       const link = Array.from(document.querySelectorAll<HTMLAnchorElement>("#work a"))
         .find((item) => item.pathname === from);
       if (source?.path === from && source.width === innerWidth) {
@@ -75,6 +78,16 @@ export function ReportMotion() {
         (link ?? document.getElementById("work"))?.scrollIntoView({ block: "center", behavior: "instant" });
       }
       link?.focus({ preventScroll: true });
+      source = null;
+    } else if (returning) {
+      const section = document.getElementById(location.hash.slice(1));
+      if (section) section.scrollIntoView({ behavior: "instant", block: "start" });
+      else window.scrollTo({ top: 0, behavior: "instant" });
+      const focus = section ?? main;
+      if (focus) {
+        focus.tabIndex = -1;
+        focus.focus({ preventScroll: true });
+      }
     }
     if (pending?.path === path) {
       pending.done();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { ReportLink as Link } from "@/components/ReportMotion";
 import { motion } from "framer-motion";
 import { siteConfig } from "@/content/portfolio";
 import { useMobileLayout } from "@/lib/useMobileLayout";

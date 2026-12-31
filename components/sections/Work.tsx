@@ -5,8 +5,7 @@ import { ProjectFigure } from "@/components/ProjectFigure";
 import { ReportLink } from "@/components/ReportMotion";
 import { motion } from "framer-motion";
 import {
-  featuredProjects,
-  secondaryProjects,
+  allProjects,
   type ProjectSummary,
 } from "@/content/portfolio";
 import { useMobileLayout } from "@/lib/useMobileLayout";
@@ -162,13 +161,6 @@ export function Work() {
   const isMobile = useMobileLayout();
   const { active, pulseKey } = useSectionHighlight("work");
   const headingEnter = viewportFade(isMobile, { y: 18, duration: DURATION.reveal, blur: 8 });
-  const secondaryEnter = viewportFade(isMobile, {
-    y: 16,
-    duration: DURATION.reveal,
-    delay: 0.12,
-    blur: 6,
-  });
-
   return (
     <section
       id="work"
@@ -208,11 +200,11 @@ export function Work() {
           className="featured-projects"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, max(310px, 40%)), 1fr))",
             gap: "1.125rem",
           }}
         >
-          {featuredProjects.map((project, i) => (
+          {allProjects.map((project, i) => (
             <ProjectCard
               key={project.slug}
               project={project}
@@ -221,47 +213,6 @@ export function Work() {
             />
           ))}
         </ResponsiveGrid>
-
-        {/* Discreet secondary work row */}
-        {secondaryProjects.length > 0 && (
-          <motion.div
-            {...secondaryEnter}
-            viewport={revealViewport}
-            style={{
-              marginTop: "2rem",
-              paddingTop: "1.5rem",
-              borderTop: "1px solid var(--border)",
-            }}
-          >
-            {secondaryProjects.map((project) => (
-              <ReportLink
-                key={project.slug}
-                href={project.caseStudyPath}
-                className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-2 no-underline"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-strong)] transition-colors">
-                      {project.title}
-                    </span>
-                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                      {project.cardTech.join(" · ")}
-                    </span>
-                  </div>
-                  <p className="m-0 mt-1 text-xs leading-relaxed text-[var(--text-muted)] max-w-2xl">
-                    {project.shortDescription}
-                  </p>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 font-mono text-xs text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors"
-                >
-                  Case study ↗
-                </span>
-              </ReportLink>
-            ))}
-          </motion.div>
-        )}
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ReportLink as Link } from "@/components/ReportMotion";
 
 export default function GlobalError({
   reset,

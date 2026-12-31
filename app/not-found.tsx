@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ReportLink as Link } from "@/components/ReportMotion";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 

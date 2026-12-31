@@ -264,12 +264,21 @@ async function run() {
       // Open again and navigate to /resume to verify route change unmounts overlay cleanly
       await mobilePage.getByRole("button", { name: "Open navigation menu" }).click();
       await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "visible" });
+      await mobilePage.evaluate(() => {
+        document.addEventListener("animationstart", event => {
+          if (event.animationName === "report-in") document.documentElement.dataset.sawSlide = "yes";
+        });
+      });
       await mobilePage.locator("#mobile-nav-drawer").getByRole("link", { name: /Résumé/ }).click();
       await mobilePage.waitForURL("**/resume");
+      await mobilePage.waitForFunction(() => !document.documentElement.dataset.reportSlide);
+      assert.equal(await mobilePage.locator("html").getAttribute("data-saw-slide"), "yes");
       await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "detached" });
 
       await mobilePage.goto(BASE_URL, { waitUntil: "networkidle" });
       await mobilePage.locator("#work").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+      const housingCard = mobilePage.locator('.work-card[href="/projects/housing-price-prediction"]');
+      assert.equal(await housingCard.locator("svg circle").count(), 18);
       await mobilePage.locator(".work-card").first().click();
       await mobilePage.waitForURL("**/projects/toronto-road-safety");
       await mobilePage.waitForFunction(() => !document.documentElement.dataset.reportSlide);
