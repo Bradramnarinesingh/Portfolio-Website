@@ -376,7 +376,8 @@ footer {
 }
 
 .hero-line-mask[data-revealed="true"] {
-  clip-path: inset(0 0 0 0);
+  /* Tight line-height leaves descenders outside the line box. Reveal the full glyphs. */
+  clip-path: inset(-0.16em -0.06em -0.25em);
   transition: clip-path 1.05s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
