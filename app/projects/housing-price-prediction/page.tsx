@@ -23,7 +23,7 @@ export default function HousingPricePredictionPage() {
             <div>
               <span className="section-label">Implementation &amp; Audit</span>
               <h2 className="m-0 mt-1 text-lg font-semibold text-[var(--text-primary)]">
-                GradientBoostingRegressor, Extrapolation Limits &amp; Known Bugs
+                Where the forecast stops being reliable
               </h2>
             </div>
             <span className="disclosure__chevron" aria-hidden="true">

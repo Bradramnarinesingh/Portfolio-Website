@@ -76,9 +76,9 @@ export default function NewsCredibilityClassifierPage() {
         <details className="disclosure">
           <summary>
             <div>
-              <span className="section-label">Scope &amp; Critique</span>
+              <span className="section-label">Evaluation</span>
               <h2 className="m-0 mt-1 text-lg font-semibold text-[var(--text-primary)]">
-                Evaluation Transparency, Split Leakage &amp; Dataset Bias
+                What the classifier can miss
               </h2>
             </div>
             <span className="disclosure__chevron" aria-hidden="true">
@@ -89,14 +89,12 @@ export default function NewsCredibilityClassifierPage() {
           <div className="pt-5 grid grid-cols-1 lg:grid-cols-2 gap-8 text-sm leading-relaxed text-[var(--text-secondary)]">
             <div className="space-y-2.5">
               <h3 className="m-0 text-sm font-semibold text-[var(--text-primary)]">
-                Why Metrics Are Not Fabricated
+                What you can test here
               </h3>
               <p className="m-0">
-                The public repository commits <code className="text-xs">fake_news.py</code> and{" "}
-                <code className="text-xs">requirements.txt</code>, while the training CSV files and
-                serialised Keras weights are excluded from Git. Rather than quoting unverified
-                accuracy or confusion matrices, the inspector above runs deterministic preprocessing
-                only.
+                Try the same headline with and without repeated punctuation. The words can stay
+                identical while the extra feature changes. This demo runs preprocessing only.
+                The training data and saved weights are outside the public repository.
               </p>
             </div>
 

@@ -18,6 +18,7 @@ function formatCurrency(val: number | null): string {
 }
 
 export function HousingExplorer() {
+  const [year, setYear] = useState(2022);
   const [geo, setGeo] = useState<HousingGeography>("Peel");
   const [homeType, setHomeType] = useState<HomeTypeKey>("totalAll");
   const [showTable, setShowTable] = useState(false);
@@ -71,6 +72,16 @@ export function HousingExplorer() {
       dots,
     };
   }, [points]);
+
+  function scrubYear(event: React.PointerEvent<SVGSVGElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    const fraction = ((event.clientX - box.left) * 640 / box.width - 34) / 572;
+    setYear(2005 + Math.round(Math.min(1, Math.max(0, fraction)) * 17));
+  }
+
+  const current = svgChart.dots.find(dot => dot.year === year);
+  const reference = getSeriesByGeography("Peel").find(row => row.year === year)?.[homeType];
+  const difference = current && reference != null ? current.value - reference : null;
 
   return (
     <section id="explorer" aria-label="Peel Region housing price explorer" className="panel p-5 sm:p-6 space-y-6">
@@ -185,7 +196,9 @@ export function HousingExplorer() {
       <div className="rounded-lg border border-[var(--border)] bg-[rgba(5,8,20,0.65)] p-4">
         <svg
           viewBox="0 0 640 220"
-          className="w-full h-56"
+          className="block w-full h-auto cursor-crosshair touch-pan-y"
+          onPointerMove={scrubYear}
+          onPointerDown={scrubYear}
           role="img"
           aria-label={`Line chart of ${geo} ${HOME_TYPE_LABELS[homeType]} resale home prices from 2005 to 2022`}
         >
@@ -200,7 +213,9 @@ export function HousingExplorer() {
               strokeWidth="1"
             />
           ))}
+          {current && <line x1={current.x} x2={current.x} y1={10} y2={200} stroke="#62bed6" strokeDasharray="4 4" />}
           <polyline
+            key={geo + homeType} pathLength={1} className="price-trace"
             fill="none"
             stroke="#8ca8ff"
             strokeWidth="2.25"
@@ -210,7 +225,7 @@ export function HousingExplorer() {
           />
           {svgChart.dots.map((dot) => (
             <g key={dot.year}>
-              <circle cx={dot.x} cy={dot.y} r="3.2" fill="#b0c4ff" />
+              <circle cx={dot.x} cy={dot.y} r={dot.year === year ? 6 : 3.2} fill={dot.year === year ? "#7de0e2" : "#b0c4ff"} />
               <title>{`${dot.year}: ${formatCurrency(dot.value)}`}</title>
             </g>
           ))}
@@ -224,6 +239,19 @@ export function HousingExplorer() {
             2022
           </text>
         </svg>
+        <label className="flex justify-between gap-2 flex-wrap text-sm mt-3" htmlFor="price-year">
+          <span>{geo} · {year}</span>
+          <strong className="font-mono text-[var(--accent-strong)]">{current ? formatCurrency(current.value) : "No sale price recorded"}</strong>
+        </label>
+        <input id="price-year" aria-label="Explore resale year" type="range" min={2005} max={2022} value={year}
+          onChange={e => setYear(Number(e.currentTarget.value))}
+          className="w-full h-8 accent-[var(--accent-teal)]" />
+        {geo !== "Peel" && difference !== null &&
+          <p className="trace-in text-sm text-[var(--text-secondary)]" aria-live="polite">
+            {difference === 0 ? "Equal to the Peel average" :
+              `${formatCurrency(Math.abs(difference))} ${difference > 0 ? "above" : "below"} the Peel average`} for this category in {year}.
+          </p>}
+
       </div>
 
       {showTable && (

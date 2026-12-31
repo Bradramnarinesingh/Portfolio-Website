@@ -169,7 +169,7 @@ footer {
 #about,
 #experience,
 #contact {
-  scroll-margin-top: calc(var(--nav-total) + 0.5rem);
+  scroll-margin-top: .5rem;
 }
 
 /* Harmonised homepage section rhythm (prevents stacked double-gaps on mobile) */
@@ -519,7 +519,10 @@ footer {
     background-size: 100% 84rem;
   }
 
-  .ambient-field { display: none; }
+  .ambient-field {
+    height: 112svh;
+    mask-image: linear-gradient(black 70%, transparent);
+  }
 
   /* The tile repeats in both directions with matching endpoints. Only
      horizontal drift is animated, independently of the scroll position. */
@@ -528,11 +531,12 @@ footer {
     position: absolute;
     inset: 0 -48px;
     background: url("/ambient-waves.svg") repeat;
+    mask-image: linear-gradient(transparent 78svh, black 112svh);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .ambient-scene::after {
-      animation: wave-drift 24s ease-in-out infinite alternate;
+      animation: wave-drift 14s ease-in-out infinite alternate;
     }
   }
 }
@@ -1152,7 +1156,7 @@ a.tech-tag:hover {
   transition: transform 0.22s ease, color 0.22s ease;
 }
 
-.disclosure[open] .disclosure__chevron {
+.disclosure[open]:not([data-closing="true"]) .disclosure__chevron {
   transform: rotate(45deg);
   color: var(--text-primary);
 }
@@ -1318,4 +1322,125 @@ a.tech-tag:hover {
     color: #111111 !important;
     border-color: #cccccc !important;
   }
+}
+
+/* A report pushes the work list away. The masthead stays in place. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Capture the returning cards at rest, before in-view effects run. */
+  html[data-report-slide="out"] #work .featured-projects > div,
+  html[data-report-slide="out"] #work .section-inner > div:not(.featured-projects):has(a) {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  html[data-report-slide] .site-header { view-transition-name: masthead; }
+  html[data-report-slide]::view-transition-group(masthead) { z-index: 3; }
+  html[data-report-slide]::view-transition-old(root),
+  html[data-report-slide]::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+  html[data-report-slide="in"]::view-transition-old(root) { animation: work-away 360ms cubic-bezier(.22,1,.36,1) both; }
+  html[data-report-slide="in"]::view-transition-new(root) { animation: report-in 360ms cubic-bezier(.22,1,.36,1) both; }
+  html[data-report-slide="out"]::view-transition-new(root) { animation: work-back 360ms cubic-bezier(.22,1,.36,1) both; }
+  html[data-report-slide="out"]::view-transition-old(root) { animation: report-out 360ms cubic-bezier(.22,1,.36,1) both; z-index: 2; }
+  .disclosure[open]:not([data-closing="true"]) > summary + div { animation: detail-in .28s ease-out; }
+  .disclosure[data-closing="true"] > summary + div { opacity: 0; transition: opacity .16s ease; }
+}
+@keyframes report-in { from { transform: translateX(100%); } }
+@keyframes report-out { to { transform: translateX(100%); } }
+@keyframes work-away { to { transform: translateX(-24%); filter: brightness(.6); } }
+@keyframes work-back { from { transform: translateX(-24%); filter: brightness(.6); } }
+@keyframes detail-in { from { opacity: 0; transform: translateY(-6px); } }
+.disclosure__chevron { flex: none; font-size: 1.25rem; color: var(--accent); }
+.disclosure summary:hover h2 { color: var(--accent-strong); }
+
+.featured-projects { container-type: inline-size; }
+.work-card { display: flex; flex-direction: column; }
+/* Match the grid's two-column range. Give an odd final card a landscape layout. */
+@container (calc(620px + 1.125rem) <= width < calc(930px + 2.25rem)) {
+  .featured-projects > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .featured-projects > :last-child:nth-child(odd) .work-card {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    column-gap: 1.5rem;
+  }
+  .featured-projects > :last-child:nth-child(odd) .project-figure {
+    grid-row: 1 / 4;
+    margin: auto 0;
+  }
+}
+.project-figure {
+  position: relative;
+  isolation: isolate;
+  height: 116px;
+  margin: -.4rem 0 1.2rem;
+  color: #9eb5f1;
+  background: radial-gradient(ellipse at center, rgba(90,130,235,.075), transparent 70%);
+}
+.project-figure::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle, #a5c0ff33 .8px, transparent 1px) center / 14px 14px;
+  mask-image: radial-gradient(ellipse, #000 20%, transparent 80%);
+}
+.project-figure svg, .city-print {
+  width: 100%;
+  height: 100%;
+  transition: transform .42s cubic-bezier(.22,1,.36,1);
+}
+.city-print { background: url("/toronto.svg") no-repeat center / contain; }
+.work-card:is(:hover,:focus-visible) .project-figure :is(svg,.city-print) { transform: scale(1.055); }
+@media (prefers-reduced-motion: no-preference) {
+  .node-layer { animation: relay 4.8s ease-in-out infinite; }
+  .scan-line { animation: read-sku 4.8s ease-in-out infinite; }
+  .city-print { animation: ink 6s ease-in-out infinite; }
+}
+@keyframes read-sku {
+  0%, 58%, 100% { transform: translateY(0); opacity: .15; }
+  28% { transform: translateY(42px); opacity: 1; }
+}
+@keyframes relay { 0%, 30%, 100% { opacity: .65; } 14% { opacity: 1; } }
+@keyframes ink { 50% { opacity: .8; } }
+
+.stage-line { display: flex; align-items: stretch; justify-content: space-between; gap: 2px; }
+.stage-line button {
+  position: relative;
+  flex: 1;
+  padding: 1.5rem 0 .45rem;
+  color: var(--text-secondary);
+  font: clamp(.68rem, 2.6vw, .84rem) var(--font-geist-sans), sans-serif;
+  cursor: pointer;
+}
+.stage-line button::before, .stage-line button::after {
+  content: ""; position: absolute; top: 10px; background: var(--border-strong);
+}
+.stage-line button::before { left: -1px; right: -1px; height: 1px; }
+.stage-line button:first-child::before { left: 50%; }
+.stage-line button:last-child::before { right: 50%; }
+.stage-line button::after {
+  left: 50%; width: 8px; height: 8px; border-radius: 50%;
+  background: #48506a; transform: translate(-50%,-50%);
+  transition: background .2s, box-shadow .2s;
+}
+.stage-line button:is(:hover,[aria-pressed=true]) { color: var(--accent-strong); }
+.stage-line button[aria-pressed=true]::after { background: var(--accent-strong); box-shadow: 0 0 0 5px #8ca8ff20, 0 0 15px #8ca8ff77; }
+@media (prefers-reduced-motion: no-preference) {
+  .trace-in, .data-table-wrap { animation: detail-in .26s ease-out; }
+  #dashboard path[role=button] { transition: fill .32s ease, stroke .18s ease; }
+  #dashboard .rounded-xs { transform-origin: bottom; animation: grow-bar .38s cubic-bezier(.22,1,.36,1); }
+}
+@keyframes grow-bar { from { transform: scaleY(.03); } }
+@media (prefers-reduced-motion: no-preference) {
+  .price-trace { stroke-dasharray: 1; animation: draw-price .62s cubic-bezier(.22,1,.36,1); }
+}
+@keyframes draw-price { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+#main-content :is(.btn, .btn-ghost) { max-width: 100%; white-space: normal; text-align: center; }
+#main-content :is(.grid, .flex) > * { min-width: 0; }
+#main-content .code-block { max-width: 100%; }
+#main-content .tag { overflow-wrap: anywhere; }
+#main-content h1:focus { outline: none; }
+@media (any-pointer: coarse) {
+  .field-input, .field-select { font-size: 1rem; }
 }

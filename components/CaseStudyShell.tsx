@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ReportLink } from "@/components/ReportMotion";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { siteConfig, type ProjectSummary } from "@/content/portfolio";
@@ -39,7 +39,7 @@ export function CaseStudyShell({ project, children }: CaseStudyShellProps) {
       >
         <div className="section-inner">
           <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
-            <Link
+            <ReportLink
               href="/#work"
               className="link-arrow"
               style={{
@@ -49,7 +49,7 @@ export function CaseStudyShell({ project, children }: CaseStudyShellProps) {
               }}
             >
               <span aria-hidden="true">←</span> Selected Work
-            </Link>
+            </ReportLink>
 
             {project.githubUrl && (
               <a

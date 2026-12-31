@@ -2,12 +2,12 @@
 
 import { useEffect, useRef } from "react";
 
-/** Desktop canvas. Touch layouts use a tiled, document-sized field in CSS. */
+/** Animate the contours only while this canvas is visible. On phones it sits in the document. */
 export function AmbientField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const touch = window.matchMedia("(any-pointer: coarse)");
+    let onscreen = true;
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -21,7 +21,7 @@ export function AmbientField() {
     let height = 0;
 
     const setup = () => {
-      if (touch.matches) return;
+      if (!onscreen) return;
       ctx ??= canvas.getContext("2d", { alpha: true });
       if (!ctx) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -97,7 +97,7 @@ export function AmbientField() {
     };
 
     const syncRunningState = () => {
-      if (touch.matches || document.hidden) {
+      if (!onscreen || document.hidden) {
         stop();
         return;
       }
@@ -114,7 +114,7 @@ export function AmbientField() {
     };
 
     const onResize = () => {
-      if (touch.matches || document.hidden) return;
+      if (!onscreen || document.hidden) return;
       setup();
       draw();
     };
@@ -125,14 +125,18 @@ export function AmbientField() {
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
     resizeObserver?.observe(canvas);
 
-    touch.addEventListener("change", syncRunningState);
+    const visibility = new IntersectionObserver(([entry]) => {
+      onscreen = entry.isIntersecting;
+      syncRunningState();
+    });
+    visibility.observe(canvas);
     document.addEventListener("visibilitychange", syncRunningState);
     reducedMotionQuery.addEventListener("change", syncRunningState);
 
     return () => {
       stop();
       resizeObserver?.disconnect();
-      touch.removeEventListener("change", syncRunningState);
+      visibility.disconnect();
       document.removeEventListener("visibilitychange", syncRunningState);
       reducedMotionQuery.removeEventListener("change", syncRunningState);
     };

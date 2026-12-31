@@ -15,8 +15,7 @@ function getSnapshot(): boolean {
 }
 
 function getServerSnapshot(): boolean {
-  // Start with readable content before the device capabilities are known.
-  return true;
+  return false;
 }
 
 /** Use lightweight reveals for touch devices, including landscape phones. */

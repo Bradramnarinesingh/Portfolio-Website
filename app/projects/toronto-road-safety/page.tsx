@@ -3,7 +3,6 @@ import { join } from "node:path";
 import type { Metadata } from "next";
 import { featuredProjects } from "@/content/portfolio";
 import {
-  ARCHITECTURE_STAGES,
   RECONCILIATION_ROWS,
   ROAD_SAFETY_REPO_URL,
   VERIFIED_NEIGHBOURHOOD_ANCHORS,
@@ -11,6 +10,7 @@ import {
 } from "@/lib/roadSafety";
 import { CaseStudyShell } from "@/components/CaseStudyShell";
 import { CollisionDashboard } from "@/components/collisions/CollisionDashboard";
+import { Pipeline } from "@/components/collisions/Pipeline";
 import { SqlWalkthrough } from "@/components/collisions/SqlWalkthrough";
 
 const project = featuredProjects.find((p) => p.slug === "toronto-road-safety")!;
@@ -67,7 +67,7 @@ export default function TorontoRoadSafetyPage() {
             <div>
               <span className="section-label">Database Architecture &amp; SQL</span>
               <h2 className="m-0 mt-1 text-lg font-semibold text-[var(--text-primary)]">
-                PostGIS Pipeline (EPSG:26917) &amp; Analytical Views
+                Trace the data and compare years
               </h2>
             </div>
             <span className="disclosure__chevron" aria-hidden="true">
@@ -77,7 +77,7 @@ export default function TorontoRoadSafetyPage() {
 
           <div className="pt-5 space-y-6">
             <p className="m-0 text-sm leading-relaxed text-[var(--text-secondary)] max-w-3xl">
-              The spatial ETL and PostgreSQL 16 / PostGIS 3.4 pipeline live in{" "}
+              The database runs in PostgreSQL 16 with PostGIS 3.4. This map reads a checked export from{" "}
               <a
                 href={ROAD_SAFETY_REPO_URL}
                 target="_blank"
@@ -86,22 +86,10 @@ export default function TorontoRoadSafetyPage() {
               >
                 toronto-road-safety-analytics
               </a>
-              . Validated JSON and simplified GeoJSON outputs are synced statically so this site
-              never queries a live academic database.
+              .
             </p>
 
-            <ol className="m-0 pl-0 list-none grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
-              {ARCHITECTURE_STAGES.map((stage) => (
-                <li key={stage.step} className="space-y-1">
-                  <span className="font-mono text-[11px] text-[var(--accent)]">
-                    {stage.step} · {stage.title}
-                  </span>
-                  <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {stage.detail}
-                  </p>
-                </li>
-              ))}
-            </ol>
+            <Pipeline rows={neighbourhoods} />
 
             <SqlWalkthrough />
           </div>
@@ -190,7 +178,7 @@ export default function TorontoRoadSafetyPage() {
             <div>
               <span className="section-label">Methodology &amp; Attribution</span>
               <h2 className="m-0 mt-1 text-lg font-semibold text-[var(--text-primary)]">
-                Limitations, Data Sources &amp; University Group Credit
+                Sources, limitations and contributors
               </h2>
             </div>
             <span className="disclosure__chevron" aria-hidden="true">
@@ -220,11 +208,9 @@ export default function TorontoRoadSafetyPage() {
 
             <ul className="m-0 pl-4 space-y-2">
               <li>
-                <strong className="text-[var(--text-primary)]">Collective group attribution:</strong>{" "}
-                The foundational spatial study was developed collaboratively with fellow University
-                of Toronto GGR381 students (attributed collectively without naming individual
-                members). The standalone PostGIS pipeline, QA suite, and web visualisations were
-                further engineered independently for this portfolio.
+                I worked with a team of University of Toronto students on the original GGR381
+                spatial study. I then extended our work with a standalone PostGIS pipeline,
+                automated checks and the interactive map on this site.
               </li>
               <li>
                 <strong className="text-[var(--text-primary)]">Open data licences:</strong> City of

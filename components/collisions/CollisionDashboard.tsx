@@ -207,7 +207,7 @@ export function CollisionDashboard({
 
         {temporalTab === "monthly" && monthlyData.length > 0 && (
           <div className="space-y-3">
-            <div className="grid grid-cols-6 sm:grid-cols-12 gap-2 items-end h-36 pt-2">
+            <div className="grid grid-cols-6 sm:grid-cols-12 gap-2 items-end auto-rows-[9rem] pt-2">
               {monthlyData.map((m) => {
                 const isQ4 = m.month >= 10;
                 const pct = (m.injury_or_fatal_events / monthlyMax) * 100;
@@ -275,7 +275,7 @@ export function CollisionDashboard({
 
         {temporalTab === "hourly" && hourlyData.length > 0 && (
           <div className="space-y-3">
-            <div className="grid grid-cols-12 sm:grid-cols-24 gap-1 items-end h-36 pt-2">
+            <div className="grid grid-cols-12 sm:grid-cols-24 gap-1 items-end auto-rows-[9rem] pt-2">
               {hourlyData.map((h) => {
                 const pct = (h.injury_or_fatal_events / hourlyMax) * 100;
                 const isPeak = h.hour >= 17 && h.hour <= 19;

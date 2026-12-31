@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import Link from "next/link";
+import { ProjectFigure } from "@/components/ProjectFigure";
+import { ReportLink } from "@/components/ReportMotion";
 import { motion } from "framer-motion";
 import {
   featuredProjects,
@@ -56,18 +57,17 @@ function ProjectCard({
       {...enter}
       transition={{ ...enter.transition, ...FLUID_LAYOUT_TRANSITION }}
       viewport={revealViewport}
+      whileTap={{ scale: 0.986 }}
       whileHover={{ y: -4, scale: 1.012, transition: SPRING_CARD }}
       style={{ height: "100%" }}
     >
-      <Link
+      <ReportLink
         ref={cardRef}
         href={project.caseStudyPath}
-        className="card group"
+        className="card group work-card"
         onMouseMove={onMove}
         style={{
-          display: "flex",
-          flexDirection: "column",
-          padding: "2rem",
+          padding: "1.5rem",
           textDecoration: "none",
           height: "100%",
         }}
@@ -87,6 +87,8 @@ function ProjectCard({
             background: `linear-gradient(to right, transparent, ${project.accent}, transparent)`,
           }}
         />
+
+        <ProjectFigure slug={project.slug} />
 
         {/* Title + arrow row */}
         <div
@@ -151,7 +153,7 @@ function ProjectCard({
             </span>
           ))}
         </div>
-      </Link>
+      </ReportLink>
     </motion.div>
   );
 }
@@ -203,6 +205,7 @@ export function Work() {
         {/* Compact responsive project-card grid with smooth FLIP column transitions */}
         <ResponsiveGrid
           id="featured-projects-grid"
+          className="featured-projects"
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
@@ -231,7 +234,7 @@ export function Work() {
             }}
           >
             {secondaryProjects.map((project) => (
-              <Link
+              <ReportLink
                 key={project.slug}
                 href={project.caseStudyPath}
                 className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-2 no-underline"
@@ -255,7 +258,7 @@ export function Work() {
                 >
                   Case study ↗
                 </span>
-              </Link>
+              </ReportLink>
             ))}
           </motion.div>
         )}

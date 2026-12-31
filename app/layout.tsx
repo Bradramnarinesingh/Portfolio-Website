@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Analytics } from "@vercel/analytics/next";
 import { siteConfig } from "@/content/portfolio";
+import { ReportMotion } from "@/components/ReportMotion";
 import { MotionProvider } from "@/components/MotionProvider";
 import { AmbientField } from "@/components/AmbientField";
 import { ScrollToTop } from "@/components/ScrollToTop";
@@ -98,7 +99,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-CA" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en-CA" data-scroll-behavior="smooth" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
         <script
           type="application/ld+json"
@@ -115,6 +116,7 @@ export default function RootLayout({
 
         <MotionProvider>
           {children}
+          <ReportMotion />
           <ScrollToTop />
         </MotionProvider>
         {process.env.VERCEL === "1" ? <Analytics /> : null}

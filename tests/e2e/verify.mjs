@@ -226,7 +226,7 @@ async function run() {
       assert.equal(await mobilePage.locator(".safari-edge-optout").count(), 0);
       // The field must cover the document even during rapid scrolls. A
       // viewport-sized scene translated after each scroll event fails here.
-      assert.equal(await mobilePage.locator(".ambient-field").isVisible(), false);
+      assert.equal(await mobilePage.locator(".ambient-field").isVisible(), true);
       const waves = await mobilePage.request.get(BASE_URL + "/ambient-waves.svg");
       assert.equal(waves.status(), 200);
       await mobilePage.evaluate(async () => {
@@ -267,6 +267,17 @@ async function run() {
       await mobilePage.locator("#mobile-nav-drawer").getByRole("link", { name: /Résumé/ }).click();
       await mobilePage.waitForURL("**/resume");
       await mobilePage.locator("#mobile-nav-drawer").waitFor({ state: "detached" });
+
+      await mobilePage.goto(BASE_URL, { waitUntil: "networkidle" });
+      await mobilePage.locator("#work").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+      await mobilePage.locator(".work-card").first().click();
+      await mobilePage.waitForURL("**/projects/toronto-road-safety");
+      await mobilePage.waitForFunction(() => !document.documentElement.dataset.reportSlide);
+      assert.equal(await mobilePage.evaluate(() => scrollY), 0);
+      await mobilePage.locator('main a[href="/#work"]').click();
+      await mobilePage.waitForURL(BASE_URL + "/");
+      await mobilePage.waitForFunction(() => !document.documentElement.dataset.reportSlide);
+      assert.ok(await mobilePage.locator(".work-card").first().evaluate(el => el === document.activeElement));
       await mobileCtx.close();
 
       // Interactive tests: Toronto Road Safety Analytics 158-neighbourhood choropleth & trends
@@ -281,14 +292,27 @@ async function run() {
       await colPage.getByText("550").first().waitFor({ state: "visible" });
       await colPage.getByRole("button", { name: "View data table" }).click();
       await colPage.getByText("1,173").first().waitFor({ state: "visible" });
+      await colPage.getByRole("button", { name: "Indexes", exact: true }).click();
+      await colPage.getByText("GiST & Partial Indexing").first().waitFor({ state: "visible" });
+      const rankings = colPage.getByLabel("Largest changes");
+      const before = await rankings.innerText();
+      await colPage.getByLabel("Start year").selectOption("2023");
+      assert.notEqual(await rankings.innerText(), before);
+      const disclosure = colPage.locator("details.disclosure").first();
+      for (const open of [false, true]) {
+        await disclosure.locator("summary").press("Enter");
+        await disclosure.evaluate(async el => Promise.all(el.getAnimations().map(a => a.finished)));
+        await colPage.waitForFunction(expected => document.querySelector("details.disclosure").open === expected, open);
+      }
       await colCtx.close();
 
       // Interactive tests: Inventory Management CRUD + CSV validation
       const invCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const invPage = await invCtx.newPage();
       await invPage.goto(`${BASE_URL}/projects/inventory-management`, { waitUntil: "networkidle" });
-      await invPage.getByRole("button", { name: "Load sample CSV (2 valid, 2 invalid)" }).click();
+      await invPage.getByRole("button", { name: "Load sample CSV" }).click();
       await invPage.getByRole("button", { name: "Validate CSV rows" }).click();
+      await invPage.getByText(/502\.00 in stock/).waitFor({ state: "visible" });
       await invPage.getByRole("button", { name: "Import 2 valid row(s)" }).click();
       await invPage.getByText("HDW-1099-STL").first().waitFor({ state: "visible" });
       await invPage.getByRole("button", { name: "Reset demo data" }).click();
@@ -300,6 +324,9 @@ async function run() {
       await nlpPage.goto(`${BASE_URL}/projects/news-credibility-classifier`, { waitUntil: "networkidle" });
       await nlpPage.locator("#nlp-sample-input").fill("BREAKING!!! Urgent test alert???");
       await nlpPage.getByText("0.3333").first().waitFor({ state: "visible" });
+      await nlpPage.getByRole("button", { name: "Pin headline" }).click();
+      await nlpPage.getByRole("button", { name: "Remove ! and ?" }).click();
+      await nlpPage.getByText(/Same cleaned words.*0.3333 → 0.0000/).waitFor({ state: "visible" });
       await nlpCtx.close();
 
       // Interactive tests: Housing explorer
@@ -308,6 +335,8 @@ async function run() {
       await housePage.goto(`${BASE_URL}/projects/housing-price-prediction`, { waitUntil: "networkidle" });
       await housePage.getByRole("button", { name: "Brampton" }).click();
       await housePage.getByText("+317.2%").first().waitFor({ state: "visible" });
+      await housePage.getByRole("slider", { name: "Explore resale year" }).press("Home");
+      await housePage.getByText("Brampton · 2005").waitFor({ state: "visible" });
       await houseCtx.close();
 
       // Interactive tests: Reduced motion + custom 404 page

@@ -4,8 +4,11 @@ import { useMemo, useState } from "react";
 import { SAMPLE_HEADLINES, cleanArticleText } from "@/lib/nlpPipeline";
 
 export function NlpPipelineInspector() {
+  const [pinned, setPinned] = useState<string | null>(null);
   const [inputText, setInputText] = useState<string>(SAMPLE_HEADLINES[1].text);
   const output = useMemo(() => cleanArticleText(inputText), [inputText]);
+
+  const baseline = useMemo(() => pinned === null ? null : cleanArticleText(pinned), [pinned]);
 
   return (
     <section id="pipeline-inspector" aria-label="NLP preprocessing inspector" className="panel p-5 sm:p-6 space-y-6">
@@ -13,13 +16,10 @@ export function NlpPipelineInspector() {
         <div>
           <span className="section-label">Interactive Inspector</span>
           <h2 className="m-0 mt-1.5 text-lg font-semibold text-[var(--text-primary)]">
-            Deterministic <code className="text-base text-[var(--accent)]">clean_text()</code> &amp;
-            Stylometric Feature Extraction
+            What changes when you edit a headline?
           </h2>
           <p className="m-0 mt-1.5 text-xs text-[var(--text-muted)] max-w-2xl">
-            Mirrors regex cleaning, excessive-punctuation ratio calculation, and stopword filtering
-            from <code className="text-xs">fake_news.py</code>. Inspects features directly without
-            simulating model predictions.
+            Pin a headline, then edit it to compare the words and punctuation the model sees. No prediction is generated.
           </p>
         </div>
 
@@ -44,11 +44,28 @@ export function NlpPipelineInspector() {
         <textarea
           id="nlp-sample-input"
           rows={3}
+          maxLength={3000}
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           className="field-input text-sm"
           placeholder="Paste text to inspect cleaned tokens and punctuation ratio..."
         />
+        <div className="flex flex-wrap gap-2 mt-3">
+          <button type="button" className="btn btn--accent btn--sm" disabled={!inputText.trim()}
+            onClick={() => setPinned(inputText)}>{baseline ? "Update baseline" : "Pin headline"}</button>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => {
+            if (!baseline) setPinned(inputText);
+            setInputText(inputText.replace(/[!?]+/g, ""));
+          }}>Remove ! and ?</button>
+          {baseline && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPinned(null)}>Clear comparison</button>}
+        </div>
+        {baseline && <div className="trace-in mt-4 space-y-2 text-sm text-[var(--text-secondary)]">
+          <p className="break-words line-clamp-2">Pinned · {pinned}</p>
+          <p role="status" className="text-[var(--accent-strong)]">
+            {baseline.cleanedText === output.cleanedText ? "Same cleaned words" : "Cleaned words changed"} · Punctuation ratio{" "}
+            {baseline.excessivePunctuationRatio.toFixed(4)} → {output.excessivePunctuationRatio.toFixed(4)}
+          </p>
+        </div>}
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-4 border-y border-[var(--border)]">
@@ -120,7 +137,7 @@ export function NlpPipelineInspector() {
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {output.topTerms.map((item) => (
-                <span key={item.term} className="tag">
+                <span key={item.term} className="tag trace-in max-w-full break-all">
                   {item.term} ×{item.count}
                 </span>
               ))}

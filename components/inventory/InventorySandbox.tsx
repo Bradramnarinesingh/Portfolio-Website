@@ -9,7 +9,6 @@ import {
   getStockStatus,
   previewCsvImport,
   validateInventoryCandidate,
-  type CsvImportRowResult,
   type InventoryItem,
   type StockStatus,
 } from "@/lib/inventory";
@@ -127,7 +126,13 @@ export function InventorySandbox() {
   const [feedback, setFeedback] = useState<string>("");
 
   const [csvInput, setCsvInput] = useState("");
-  const [csvPreview, setCsvPreview] = useState<CsvImportRowResult[] | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const csvPreview = useMemo(() => reviewing ? previewCsvImport(csvInput, items) : null,
+    [reviewing, csvInput, items]);
+  const incoming = csvPreview?.flatMap(row => row.item && !row.errors.length ? [row.item] : []) ?? [];
+  const units = incoming.reduce((sum, item) => sum + item.quantity, 0);
+  const cents = incoming.reduce((sum, item) => sum + item.quantity * Math.round(100 * item.unitPrice), 0);
+
 
   const categories = useMemo(
     () => Array.from(new Set(items.map((item) => item.category))).sort(),
@@ -238,22 +243,20 @@ export function InventorySandbox() {
   }
 
   function handlePreviewCsv() {
-    const preview = previewCsvImport(csvInput, items);
-    setCsvPreview(preview);
+    setReviewing(true);
   }
 
   function handleCommitValidCsv() {
     if (!csvPreview) return;
-    const validRows = csvPreview.filter((row) => row.item && row.errors.length === 0);
-    if (validRows.length === 0) return;
+    if (!incoming.length) return;
 
-    const newItems: InventoryItem[] = validRows.map((row, idx) => ({
-      ...row.item!,
+    const newItems: InventoryItem[] = incoming.map((item, idx) => ({
+      ...item,
       id: `csv-${Date.now()}-${idx}`,
     }));
     updateItems((prev) => [...newItems, ...prev]);
     setCsvInput("");
-    setCsvPreview(null);
+    setReviewing(false);
     setFeedback(`Imported ${newItems.length} validated product record(s) from CSV.`);
   }
 
@@ -277,7 +280,7 @@ export function InventorySandbox() {
     setStatusFilter("all");
     setFormOpen(false);
     setCsvInput("");
-    setCsvPreview(null);
+    setReviewing(false);
     setFeedback("Reset sandbox catalogue to synthetic defaults.");
   }
 
@@ -331,6 +334,7 @@ export function InventorySandbox() {
           <button type="button" onClick={openCreateForm} className="btn btn--primary btn--sm">
             + Add product
           </button>
+          <a className="btn btn--ghost btn--sm" href="#import">Check a CSV ↓</a>
           <button type="button" onClick={handleDownloadCsv} className="btn btn--ghost btn--sm">
             Export CSV
           </button>
@@ -705,7 +709,7 @@ export function InventorySandbox() {
       </div>
 
       {/* CSV Batch Import Dry-Run Validator */}
-      <div className="panel p-5 sm:p-6 space-y-4">
+      <div id="import" className="panel p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="section-label">Batch Ingestion</span>
@@ -717,11 +721,11 @@ export function InventorySandbox() {
             type="button"
             onClick={() => {
               setCsvInput(SAMPLE_IMPORT_CSV);
-              setCsvPreview(null);
+              setReviewing(false);
             }}
             className="btn btn--ghost btn--sm"
           >
-            Load sample CSV (2 valid, 2 invalid)
+            Load sample CSV
           </button>
         </div>
 
@@ -748,13 +752,29 @@ export function InventorySandbox() {
           >
             Validate CSV rows
           </button>
-          {csvPreview && csvPreview.some((r) => r.errors.length === 0) && (
+          {incoming.length > 0 && (
             <button type="button" onClick={handleCommitValidCsv} className="btn btn--primary btn--sm">
-              Import {csvPreview.filter((r) => r.errors.length === 0).length} valid row(s)
+              Import {incoming.length} valid row(s)
             </button>
           )}
         </div>
 
+        {csvPreview && (
+          <div className="trace-in text-sm" role="status">
+            <p className="text-[var(--text-secondary)]">
+              {incoming.length} ready · {csvPreview.length - incoming.length} blocked
+            </p>
+            <div className="my-3 h-1 rounded-full bg-[var(--status-danger)] overflow-hidden">
+              <div className="h-full bg-[var(--status-ok)] transition-transform origin-left"
+                style={{ transform: `scaleX(${incoming.length / Math.max(csvPreview.length, 1)})` }} />
+            </div>
+            <p>After import · {summary.totalUnits + units} units (+{units}) ·{" "}
+              <span className="text-[var(--accent-strong)]">
+                +{(cents / 100).toLocaleString("en-CA", { style: "currency", currency: "CAD" })} in stock
+              </span>
+            </p>
+          </div>
+        )}
         {csvPreview && (
           <div className="data-table-wrap">
             <table className="data-table">

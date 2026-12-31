@@ -59,7 +59,7 @@ export const featuredProjects: ProjectSummary[] = [
     title: "Toronto Road Safety Analytics",
     subtitle: "PostgreSQL/PostGIS spatial analysis of 6,020 pedestrian collisions across 158 Toronto neighbourhoods (2022–2025).",
     shortDescription:
-      "PostGIS spatial pipeline and 158-neighbourhood choropleth comparing raw pedestrian collision totals against road-length, pedestrian-network, and population rates.",
+      "Wexford/Maryvale ranked first for injury collisions and 40th per kilometre of road. Explore how the rankings change across 158 Toronto neighbourhoods.",
     category: "Geospatial Data Engineering",
     featured: true,
     accent: "rgba(92, 184, 214, 0.24)",
@@ -78,7 +78,7 @@ export const featuredProjects: ProjectSummary[] = [
     title: "Inventory Management System",
     subtitle: "Retail SKU validation, multi-location stock tracking, and dry-run CSV import workflow.",
     shortDescription:
-      "Retail catalogue and stock workspace enforcing SKU and barcode validation, duplicate checks, reorder alerts, and formula-safe CSV imports.",
+      "Test a supplier file against two stores’ inventory. Catch duplicate SKUs, check the value of incoming stock and import only valid rows.",
     category: "Full-Stack & Data Workflows",
     featured: true,
     accent: "rgba(124, 152, 255, 0.24)",
@@ -95,7 +95,7 @@ export const featuredProjects: ProjectSummary[] = [
     title: "News Credibility Classifier",
     subtitle: "Supervised TF-IDF and stylometric Keras text classification pipeline.",
     shortDescription:
-      "Python NLP pipeline pairing 5,000 TF-IDF features with punctuation-burst ratios in a regularised Keras network, plus a live preprocessing inspector.",
+      "Edit a headline and watch the words and punctuation change the inputs to a neural network. See what survives preprocessing.",
     category: "Applied Machine Learning",
     featured: true,
     accent: "rgba(138, 146, 255, 0.22)",
@@ -116,7 +116,7 @@ export const secondaryProjects: ProjectSummary[] = [
     title: "Housing Price Prediction (Peel Region)",
     subtitle: "18-year Peel Region resale dataset explorer (2005–2022) and Gradient Boosting regression audit.",
     shortDescription:
-      "Peel Region resale home price analysis (2005–2022) using Gradient Boosting regression, with a municipal explorer and honest audit of temporal extrapolation limits.",
+      "Compare 18 years of resale prices across Peel and explore where a tree-based forecast reaches its limits.",
     category: "Data Analysis & Regression",
     featured: false,
     accent: "rgba(74, 186, 160, 0.2)",
