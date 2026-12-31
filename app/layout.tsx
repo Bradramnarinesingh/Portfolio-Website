@@ -3,7 +3,9 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Analytics } from "@vercel/analytics/next";
 import { siteConfig } from "@/content/portfolio";
-import { SiteBackdropChrome } from "@/components/SiteBackdropChrome";
+import { MotionProvider } from "@/components/MotionProvider";
+import { AmbientField } from "@/components/AmbientField";
+import { ScrollToTop } from "@/components/ScrollToTop";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -102,8 +104,22 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
-        <SiteBackdropChrome>{children}</SiteBackdropChrome>
+        {/* Original three-layer atmospheric midnight-blue field */}
+        <div className="ambient-bg" aria-hidden="true">
+          <div className="ambient-orb ambient-orb--1" />
+          <div className="ambient-orb ambient-orb--2" />
+        </div>
+        <AmbientField />
+
+        <MotionProvider>
+          {children}
+          <ScrollToTop />
+        </MotionProvider>
         {process.env.VERCEL === "1" ? <Analytics /> : null}
+
+        {/* WebKit neutral backdrop-filter opt-out preventing Safari edge tinting */}
+        <div className="safari-edge-optout safari-edge-optout--top" aria-hidden="true" />
+        <div className="safari-edge-optout safari-edge-optout--bottom" aria-hidden="true" />
       </body>
     </html>
   );

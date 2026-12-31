@@ -224,9 +224,14 @@ async function run() {
         "Closed mobile navigation overlay must not remain mounted in the DOM"
       );
       assert.equal(
-        await mobilePage.locator(".safari-toolbar-sentinel").count(),
+        await mobilePage.locator(".safari-edge-optout--top").count(),
         1,
-        "Expected iOS Safari transparent bottom toolbar sentinel"
+        "Expected top WebKit neutral backdrop-filter edge opt-out"
+      );
+      assert.equal(
+        await mobilePage.locator(".safari-edge-optout--bottom").count(),
+        1,
+        "Expected bottom WebKit neutral backdrop-filter edge opt-out"
       );
 
       // Scroll down on mobile and confirm full-width header background stays completely transparent

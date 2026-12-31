@@ -759,24 +759,33 @@ footer {
   }
 }
 
-/* Narrowly scoped iOS Safari workaround: a non-interactive transparent sticky
-   strip at the bottom of the document helps Safari 26+ restore transparency
-   behind its floating Liquid Glass URL bar after closing overlays or scrolling. */
-.safari-toolbar-sentinel {
+/* WebKit neutral backdrop-filter opt-out (PredominantColorType::Multiple):
+   prevents iOS Safari from sampling the fixed animated background as a solid
+   bar behind the top status bar and bottom floating URL bar. */
+.safari-edge-optout {
   display: none;
 }
 
 @supports (-webkit-touch-callout: none) {
-  .safari-toolbar-sentinel {
+  .safari-edge-optout {
     display: block;
-    position: sticky;
+    position: fixed;
     left: 0;
-    bottom: -2px;
     width: 100%;
-    height: 6px;
-    margin-top: -6px;
+    height: 12px;
     background-color: transparent;
+    -webkit-backdrop-filter: saturate(100%);
+    backdrop-filter: saturate(100%);
     pointer-events: none;
+  }
+
+  .safari-edge-optout--top {
+    top: 0;
+    z-index: 99;
+  }
+
+  .safari-edge-optout--bottom {
+    bottom: 0;
     z-index: 999;
   }
 }
@@ -1265,7 +1274,7 @@ a.tech-tag:hover {
   .no-print,
   .ambient-bg,
   .ambient-field,
-  .safari-toolbar-sentinel,
+  .safari-edge-optout,
   header.site-header,
   footer.site-footer {
     display: none !important;
