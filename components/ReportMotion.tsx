@@ -5,6 +5,22 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
 import { DURATION, EASE_FLUID } from "@/lib/motion";
 
+// Only Inventory participates while the desktop motion is being evaluated.
+const inventory = "/projects/inventory-management";
+function canExpand(target: string, restore: boolean) {
+  const opening = location.pathname === "/" && target === inventory;
+  if (!opening && !(restore && location.pathname === inventory)) return false;
+  if (!matchMedia("(min-width: 960px) and (any-pointer: fine), (min-width: 1200px)").matches) return false;
+  const title = document.querySelector(opening
+    ? `#work a[href="${inventory}"] h2`
+    : '[data-report="inventory-management"] h1');
+  if (!title) return false;
+  const box = title.getBoundingClientRect();
+  // Keep the slide when the heading is offscreen or wraps across lines.
+  return box.top >= 0 && box.bottom <= innerHeight &&
+    box.height < parseFloat(getComputedStyle(title).lineHeight) * 1.5;
+}
+
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const easing = `cubic-bezier(${EASE_FLUID.join(",")})`;
 // Positions belong to history entries, even when several entries share a URL.
@@ -41,6 +57,7 @@ export function ReportLink({ href, ...props }: Omit<ComponentProps<typeof Link>,
       if (visit.target !== location.pathname) return;
       visit.transition?.skipTransition();
       delete document.documentElement.dataset.reportSlide;
+      delete document.documentElement.dataset.expandCard;
     }
     const key = entryKey();
     remember(key);
@@ -55,6 +72,8 @@ export function ReportLink({ href, ...props }: Omit<ComponentProps<typeof Link>,
     if (!document.startViewTransition || reduced()) return go();
 
     const root = document.documentElement;
+    const expand = canExpand(target, restore);
+    if (expand) root.dataset.expandCard = "inventory";
     root.dataset.reportSlide = target === "/" ? "out" : "in";
     const committed = new Promise<void>((resolve) => { job.done = resolve; });
     let timer: number | undefined;
@@ -64,13 +83,17 @@ export function ReportLink({ href, ...props }: Omit<ComponentProps<typeof Link>,
       go();
       return committed;
     });
+    const interrupt = () => job.transition?.skipTransition();
+    if (expand) window.addEventListener("resize", interrupt, { once: true });
     // A native traversal can interrupt a pending snapshot before it is ready.
     void job.transition.ready.catch(() => {});
     const cleanup = () => {
       clearTimeout(timer);
+      window.removeEventListener("resize", interrupt);
       if (visit === job) {
         visit = null;
         delete root.dataset.reportSlide;
+        delete root.dataset.expandCard;
       }
     };
     job.transition.finished.then(cleanup, cleanup);
@@ -93,6 +116,7 @@ export function ReportMotion() {
       visit?.done?.();
       visit = null;
       delete document.documentElement.dataset.reportSlide;
+      delete document.documentElement.dataset.expandCard;
     };
     window.addEventListener("popstate", traverse, true);
     return () => window.removeEventListener("popstate", traverse, true);

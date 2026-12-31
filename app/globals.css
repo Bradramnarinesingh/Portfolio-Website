@@ -1440,3 +1440,65 @@ a.tech-tag:hover {
 @media (prefers-reduced-motion: reduce) {
   .report-links a:active, .copy-view:active { transform: none; }
 }
+
+/* Inventory preview. Capture the heading independently so the card artwork
+   can dissolve without stretching the text or moving the masthead. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-expand-card] {
+    --expand-time: 360ms;
+    --expand-ease: cubic-bezier(.25,.8,.22,1);
+  }
+  html[data-expand-card] :is(.work-card[href="/projects/inventory-management"], header[data-report="inventory-management"]) {
+    view-transition-name: inventory-panel;
+  }
+  html[data-expand-card] :is(.work-card[href="/projects/inventory-management"] h2, header[data-report="inventory-management"] h1) {
+    width: fit-content;
+    view-transition-name: inventory-title;
+  }
+  html[data-expand-card]::view-transition-group(inventory-panel),
+  html[data-expand-card]::view-transition-group(inventory-title) {
+    animation-duration: var(--expand-time);
+    animation-timing-function: var(--expand-ease);
+    z-index: 1;
+  }
+  html[data-expand-card]::view-transition-group(inventory-title) { z-index: 2; }
+  html[data-expand-card]::view-transition-image-pair(inventory-panel) {
+    overflow: clip;
+    animation: inventory-edge var(--expand-time) var(--expand-ease) both;
+  }
+  html[data-expand-card][data-report-slide="out"]::view-transition-image-pair(inventory-panel) {
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(.78,0,.75,.2);
+  }
+  html[data-expand-card]::view-transition-old(inventory-panel),
+  html[data-expand-card]::view-transition-new(inventory-panel),
+  html[data-expand-card]::view-transition-old(inventory-title),
+  html[data-expand-card]::view-transition-new(inventory-title) {
+    height: 100%;
+    object-fit: contain;
+    object-position: left center;
+    mix-blend-mode: normal;
+  }
+  html[data-expand-card]::view-transition-old(inventory-panel),
+  html[data-expand-card]::view-transition-new(inventory-panel) {
+    object-fit: cover;
+    object-position: left top;
+  }
+  html[data-expand-card]::view-transition-old(inventory-title) { animation: inventory-away 140ms 85ms both; }
+  html[data-expand-card]::view-transition-new(inventory-title) { animation: inventory-arrive 140ms 65ms both; }
+  html[data-expand-card]::view-transition-old(inventory-panel) { animation: inventory-away 155ms ease-out both; }
+  html[data-expand-card]::view-transition-new(inventory-panel) { animation: inventory-arrive 235ms 105ms ease-out both; }
+  html[data-expand-card][data-report-slide]::view-transition-old(root) {
+    animation: inventory-away 200ms ease-in both;
+    z-index: auto;
+  }
+  html[data-expand-card][data-report-slide]::view-transition-new(root) {
+    animation: inventory-arrive 265ms 95ms ease-out both;
+  }
+}
+@keyframes inventory-edge {
+  from { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--border); }
+  to { border-radius: 0; box-shadow: inset 0 0 0 1px transparent; }
+}
+@keyframes inventory-away { to { opacity: 0; } }
+@keyframes inventory-arrive { from { opacity: 0; } }

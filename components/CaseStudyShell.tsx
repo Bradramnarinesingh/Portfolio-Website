@@ -60,7 +60,7 @@ export function CaseStudyShell({ project, children }: CaseStudyShellProps) {
             )}
           </div>
 
-          <header className="pb-6">
+          <header data-report={project.slug} className="pb-6">
             <h1
               style={{
                 margin: 0,
