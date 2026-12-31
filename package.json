@@ -1,11 +1,32 @@
 {
-  "name": "portfolio-website",
+  "name": "brad-portfolio",
+  "version": "0.1.0",
   "private": true,
-  "description": "Monorepo root — Next.js app lives in brad-portfolio/",
   "scripts": {
-    "dev": "npm --prefix brad-portfolio run dev",
-    "build": "npm --prefix brad-portfolio run build",
-    "start": "npm --prefix brad-portfolio run start",
-    "lint": "npm --prefix brad-portfolio run lint"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "sync:road-safety": "node scripts/sync-road-safety-data.mjs"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "framer-motion": "^12.38.0",
+    "geist": "^1.7.0",
+    "next": "16.5.3",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "^4",
+    "typescript": "^5"
   }
 }

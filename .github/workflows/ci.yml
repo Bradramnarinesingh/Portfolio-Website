@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, Typecheck, Unit Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Enforce high/critical production dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Secret pattern check
+        run: |
+          if git grep -n -i -E "(AKIA[0-9A-Z]{16}|ghp_[a-zA-Z0-9]{36}|sk-[a-zA-Z0-9]{20,}|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|SUPABASE_SERVICE_ROLE)" -- ':!.github/workflows/ci.yml'; then
+            echo "Potential secret pattern detected!"
+            exit 1
+          fi
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript type check
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+  e2e:
+    name: Playwright Browser Verification
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Run Playwright E2E checks
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/e2e/verify.mjs
+
+      - name: Upload verification screenshots
+        if: always() && hashFiles('playwright-report/screenshots/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-screenshots
+          path: playwright-report/screenshots/*.png
+          retention-days: 14
