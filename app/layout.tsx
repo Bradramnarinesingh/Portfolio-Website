@@ -105,14 +105,12 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
         {/* Original three-layer atmospheric midnight-blue field */}
-        <div className="ambient-track" aria-hidden="true">
-          <div className="ambient-scene">
-            <div className="ambient-bg">
-              <div className="ambient-orb ambient-orb--1" />
-              <div className="ambient-orb ambient-orb--2" />
-            </div>
-            <AmbientField />
+        <div className="ambient-scene" aria-hidden="true">
+          <div className="ambient-bg">
+            <div className="ambient-orb ambient-orb--1" />
+            <div className="ambient-orb ambient-orb--2" />
           </div>
+          <AmbientField />
         </div>
 
         <MotionProvider>

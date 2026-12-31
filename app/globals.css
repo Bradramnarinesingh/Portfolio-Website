@@ -421,23 +421,6 @@ footer {
   z-index: 0;
 }
 
-/* Keep decorative pixels in the scrolling document on touch devices.
-   Clip only the scene so its translation cannot extend the scroll range. */
-@media (any-pointer: coarse) {
-  body { position: relative; }
-  .ambient-track {
-    position: absolute;
-    inset: 0;
-    overflow: clip;
-    pointer-events: none;
-    z-index: 0;
-  }
-  .ambient-scene {
-    position: absolute;
-    will-change: transform;
-  }
-}
-
 .ambient-bg,
 .ambient-field {
   position: absolute;
@@ -445,7 +428,6 @@ footer {
   left: 0;
   width: 100%;
   height: 100%;
-  height: 100lvh;
   z-index: 0;
   pointer-events: none;
 }
@@ -520,6 +502,44 @@ footer {
   55%  { transform: translate(-2.5vw, -7vh); }
   80%  { transform: translate(-4vw, -2vh); }
   100% { transform: translate(0, 0); }
+}
+
+/* One continuous document background. No viewport-height clip or scroll
+   callback: momentum scrolling carries the field and the content together. */
+@media (any-pointer: coarse) {
+  body { position: relative; }
+  .ambient-scene {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    overflow: clip;
+    background-image:
+      radial-gradient(ellipse 55% 32% at 88% 35%, rgba(28, 155, 185, 0.09), transparent),
+      radial-gradient(ellipse 60% 28% at 12% 70%, rgba(80, 100, 235, 0.11), transparent);
+    background-size: 100% 84rem;
+  }
+
+  .ambient-field { display: none; }
+
+  /* The tile repeats in both directions with matching endpoints. Only
+     horizontal drift is animated, independently of the scroll position. */
+  .ambient-scene::after {
+    content: "";
+    position: absolute;
+    inset: 0 -48px;
+    background: url("/ambient-waves.svg") repeat;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ambient-scene::after {
+      animation: wave-drift 24s ease-in-out infinite alternate;
+    }
+  }
+}
+
+@keyframes wave-drift {
+  from { transform: translateX(-40px); }
+  to { transform: translateX(40px); }
 }
 
 /* ================================================================
@@ -748,7 +768,8 @@ footer {
 
 @media (max-width: 639px) {
   .site-header {
-    padding-top: env(safe-area-inset-top, 0px);
+    top: max(6px, env(safe-area-inset-top, 0px));
+    padding-top: 0;
     background: transparent !important;
     border-bottom-color: transparent !important;
     box-shadow: none !important;
@@ -881,6 +902,14 @@ footer {
   background: rgba(10, 15, 30, 0.62);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+/* Avoid repeatedly filtering the moving background beneath large surfaces. */
+@media (any-pointer: coarse) {
+  .card, .panel, .scroll-top-btn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* ================================================================
@@ -1269,7 +1298,7 @@ a.tech-tag:hover {
   .no-print,
   .ambient-bg,
   .ambient-field,
-  .ambient-track,
+  .ambient-scene,
   header.site-header,
   footer.site-footer {
     display: none !important;

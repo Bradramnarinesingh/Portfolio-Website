@@ -2,50 +2,16 @@
 
 import { useEffect, useRef } from "react";
 
-/**
- * Flowing interference-wave contour canvas from the original brad1.dev identity.
- * Sized by CSS (`100lvh`) rather than inline `window.innerHeight` pixels so the
- * atmospheric field extends seamlessly behind iOS Safari's dynamic toolbars,
- * and pauses automatically when hidden or under reduced motion.
- */
+/** Desktop canvas. Touch layouts use a tiled, document-sized field in CSS. */
 export function AmbientField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Move a single viewport-sized scene without a fixed edge layer on iOS.
-  // Scroll events already follow display updates. Avoid layout reads here.
   useEffect(() => {
-    const scene = canvasRef.current?.closest<HTMLElement>(".ambient-scene");
-    if (!scene) return;
     const touch = window.matchMedia("(any-pointer: coarse)");
-    const follow = () => {
-      scene.style.transform = `translate3d(0, ${window.scrollY}px, 0)`;
-    };
-    const detach = () => {
-      window.removeEventListener("scroll", follow);
-      window.removeEventListener("pageshow", follow);
-      scene.style.removeProperty("transform");
-    };
-    const sync = () => {
-      detach();
-      if (!touch.matches) return;
-      follow();
-      window.addEventListener("scroll", follow, { passive: true });
-      window.addEventListener("pageshow", follow);
-    };
-    sync();
-    touch.addEventListener("change", sync);
-    return () => {
-      detach();
-      touch.removeEventListener("change", sync);
-    };
-  }, []);
-
-  useEffect(() => {
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d", { alpha: true });
-    if (!ctx) return;
+    let ctx: CanvasRenderingContext2D | null = null;
 
     let animId: number | null = null;
     let t = 0;
@@ -55,6 +21,9 @@ export function AmbientField() {
     let height = 0;
 
     const setup = () => {
+      if (touch.matches) return;
+      ctx ??= canvas.getContext("2d", { alpha: true });
+      if (!ctx) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       const nextWidth = Math.max(1, Math.round(rect.width || window.innerWidth));
@@ -72,7 +41,7 @@ export function AmbientField() {
     };
 
     const draw = () => {
-      if (width <= 0 || height <= 0) return;
+      if (!ctx || width <= 0 || height <= 0) return;
       ctx.clearRect(0, 0, width, height);
 
       const N = 18;
@@ -128,14 +97,14 @@ export function AmbientField() {
     };
 
     const syncRunningState = () => {
-      if (reducedMotionQuery.matches) {
+      if (touch.matches || document.hidden) {
         stop();
-        setup();
-        draw();
         return;
       }
-      if (document.hidden) {
+      setup();
+      if (reducedMotionQuery.matches) {
         stop();
+        draw();
         return;
       }
       if (animId === null) {
@@ -145,29 +114,25 @@ export function AmbientField() {
     };
 
     const onResize = () => {
+      if (touch.matches || document.hidden) return;
       setup();
       draw();
     };
 
-    setup();
     syncRunningState();
 
     const resizeObserver =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
     resizeObserver?.observe(canvas);
 
-    window.addEventListener("resize", onResize, { passive: true });
-    window.addEventListener("orientationchange", onResize, { passive: true });
-    window.visualViewport?.addEventListener("resize", onResize, { passive: true });
+    touch.addEventListener("change", syncRunningState);
     document.addEventListener("visibilitychange", syncRunningState);
     reducedMotionQuery.addEventListener("change", syncRunningState);
 
     return () => {
       stop();
       resizeObserver?.disconnect();
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("orientationchange", onResize);
-      window.visualViewport?.removeEventListener("resize", onResize);
+      touch.removeEventListener("change", syncRunningState);
       document.removeEventListener("visibilitychange", syncRunningState);
       reducedMotionQuery.removeEventListener("change", syncRunningState);
     };

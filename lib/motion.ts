@@ -60,25 +60,33 @@ export function viewportFade(
   whileInView: TargetAndTransition;
   transition: Transition;
 } {
-  const effectiveBlur = isMobile ? Math.round(blur / 2) : blur;
+  // A quick swipe can cross a whole section before a staggered blur resolves.
+  // Explicitly clear any server-rendered transforms and filters on hydration.
+  if (isMobile) {
+    return {
+      initial: { opacity: 0.85, y: 0, filter: "none" },
+      whileInView: { opacity: 1, y: 0, filter: "none" },
+      transition: { duration: DURATION.micro, delay: 0, ease: EASE_FLUID },
+    };
+  }
 
   const hidden: TargetAndTransition = {
     opacity: 0,
     y,
-    ...(effectiveBlur > 0 && { filter: `blur(${effectiveBlur}px)` }),
+    ...(blur > 0 && { filter: `blur(${blur}px)` }),
   };
 
   const shown: TargetAndTransition = {
     opacity: 1,
     y: 0,
-    ...(effectiveBlur > 0 && { filter: "blur(0px)" }),
+    ...(blur > 0 && { filter: "blur(0px)" }),
   };
 
   const transition: Transition = {
     duration,
     delay,
     ease: EASE_FLUID,
-    ...(effectiveBlur > 0 && {
+    ...(blur > 0 && {
       filter: { duration: blurDuration, ease: EASE_BLUR, delay },
     }),
   };

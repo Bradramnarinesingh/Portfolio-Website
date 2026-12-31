@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-const QUERY = "(max-width: 639px)";
+const QUERY = "(max-width: 639px), (any-pointer: coarse)";
 
 function subscribe(callback: () => void): () => void {
   const mq = window.matchMedia(QUERY);
@@ -15,10 +15,11 @@ function getSnapshot(): boolean {
 }
 
 function getServerSnapshot(): boolean {
-  return false;
+  // Start with readable content before the device capabilities are known.
+  return true;
 }
 
-/** Matches Tailwind `sm` breakpoint safely for React 19 SSR/hydration */
+/** Use lightweight reveals for touch devices, including landscape phones. */
 export function useMobileLayout(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

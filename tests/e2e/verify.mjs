@@ -224,21 +224,30 @@ async function run() {
         "Closed mobile navigation overlay must not remain mounted in the DOM"
       );
       assert.equal(await mobilePage.locator(".safari-edge-optout").count(), 0);
-      for (const selector of [".ambient-scene", ".ambient-bg", ".ambient-field"]) {
-        assert.equal(
-          await mobilePage.locator(selector).evaluate((el) => getComputedStyle(el).position),
-          "absolute",
-          `Unexpected touch background positioning for ${selector}`
-        );
-      }
-
-      // Scroll down on mobile and confirm full-width header background stays completely transparent
-      await mobilePage.evaluate(() => window.scrollTo(0, 900));
-      await mobilePage.waitForTimeout(250);
-      await mobilePage.waitForFunction(() => {
-        const rect = document.querySelector(".ambient-scene")?.getBoundingClientRect();
-        return window.scrollY > 0 && rect && Math.abs(rect.top) < 1 && rect.bottom >= innerHeight - 1;
+      // The field must cover the document even during rapid scrolls. A
+      // viewport-sized scene translated after each scroll event fails here.
+      assert.equal(await mobilePage.locator(".ambient-field").isVisible(), false);
+      const waves = await mobilePage.request.get(BASE_URL + "/ambient-waves.svg");
+      assert.equal(waves.status(), 200);
+      await mobilePage.evaluate(async () => {
+        for (const top of [1250, 2800, 0, 1800, document.body.scrollHeight, 900]) {
+          window.scrollTo({ top, behavior: "instant" });
+          await new Promise(requestAnimationFrame);
+          for (const selector of [".ambient-scene", ".ambient-bg"]) {
+            const layer = document.querySelector(selector);
+            const rect = layer.getBoundingClientRect();
+            const style = getComputedStyle(layer);
+            if (
+              style.position !== "absolute" || style.transform !== "none" ||
+              Math.abs(rect.top + window.scrollY) > 1 ||
+              rect.bottom + window.scrollY < document.body.scrollHeight - 1
+            ) {
+              throw new Error(selector + " lost document coverage at " + window.scrollY);
+            }
+          }
+        }
       });
+      await mobilePage.waitForFunction(() => window.scrollY > 0);
       const mobileHeaderBg = await mobilePage.evaluate(() =>
         window.getComputedStyle(document.querySelector(".site-header")).backgroundColor
       );
