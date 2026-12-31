@@ -7,96 +7,147 @@ import { DURATION, EASE_FLUID } from "@/lib/motion";
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const easing = `cubic-bezier(${EASE_FLUID.join(",")})`;
-let source: { path: string; y: number; width: number } | null = null;
-let pending: { path: string; done: () => void } | null = null;
+// Positions belong to history entries, even when several entries share a URL.
+// The Navigation API is optional on older WebKit.
+function entryKey() {
+  const nav = (window as Window & { navigation?: { currentEntry?: { key: string } } }).navigation;
+  return nav?.currentEntry?.key || location.href;
+}
 
-// Intercept only normal same-tab Next navigations. Modified clicks and direct
-// links retain their browser behaviour. The old frame stays visible until commit.
+type Position = { y: number; width: number };
+const positions = new Map<string, Position>();
+function remember(key: string) {
+  positions.delete(key);
+  positions.set(key, { y: scrollY, width: innerWidth });
+  if (positions.size > 40) positions.delete(positions.keys().next().value!);
+}
+
+type Visit = {
+  target: string;
+  restore: boolean;
+  done?: () => void;
+  transition?: ViewTransition;
+};
+let visit: Visit | null = null;
+let workEntry: string | null = null;
+
 export function ReportLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
   const router = useRouter();
   const target = href.split("#")[0];
-  const back = target === "/";
   return <Link {...props} href={href} onNavigate={(event) => {
     if (!target || target === location.pathname) return;
     event.preventDefault();
-    if (pending) return;
-    const restore = href === "/#work" && source?.path === location.pathname && !location.hash;
-    if (!restore) {
-      source = location.pathname === "/" && target.startsWith("/projects/")
-        ? { path: target, y: scrollY, width: innerWidth } : null;
+    if (visit) {
+      if (visit.target !== location.pathname) return;
+      visit.transition?.skipTransition();
+      delete document.documentElement.dataset.reportSlide;
     }
+    const key = entryKey();
+    remember(key);
+    const restore = href === "/#work" && workEntry === key;
+    const job: Visit = { target, restore };
+    visit = job;
     const go = () => {
+      if (visit !== job) return;
       if (restore) router.back();
       else router.push(href, { scroll: false });
     };
     if (!document.startViewTransition || reduced()) return go();
+
     const root = document.documentElement;
-    root.dataset.reportSlide = back ? "out" : "in";
-    let release!: () => void;
-    const committed = new Promise<void>((resolve) => { release = resolve; });
-    const job = { path: target, done: release };
-    pending = job;
-    const timer = window.setTimeout(release, 750);
-    const transition = document.startViewTransition(() => {
+    root.dataset.reportSlide = target === "/" ? "out" : "in";
+    const committed = new Promise<void>((resolve) => { job.done = resolve; });
+    let timer: number | undefined;
+    job.transition = document.startViewTransition(() => {
+      // Bound the wait for route data only, never the slide or snapshot capture.
+      timer = window.setTimeout(() => job.done?.(), 1000);
       go();
       return committed;
     });
+    // A native traversal can interrupt a pending snapshot before it is ready.
+    void job.transition.ready.catch(() => {});
     const cleanup = () => {
       clearTimeout(timer);
-      if (pending === job) {
-        pending = null;
+      if (visit === job) {
+        visit = null;
         delete root.dataset.reportSlide;
       }
     };
-    transition.finished.then(cleanup, cleanup);
+    job.transition.finished.then(cleanup, cleanup);
   }} />;
 }
 
 export function ReportMotion() {
   const path = usePathname();
   const previous = useRef(path);
+  const current = useRef("");
+
+  useLayoutEffect(() => {
+    current.current = entryKey();
+    // A cancelled edge swipe never commits. Leave the DOM alone until popstate.
+    const traverse = () => {
+      remember(current.current);
+      current.current = entryKey();
+      if (visit?.restore && visit.target === location.pathname) return;
+      visit?.transition?.skipTransition();
+      visit?.done?.();
+      visit = null;
+      delete document.documentElement.dataset.reportSlide;
+    };
+    window.addEventListener("popstate", traverse, true);
+    return () => window.removeEventListener("popstate", traverse, true);
+  }, []);
+
   useLayoutEffect(() => {
     const from = previous.current;
     previous.current = path;
+    current.current = entryKey();
     if (from === path) return;
-    const entering = path === "/resume" || path.startsWith("/projects/");
-    const returning = path === "/";
+    const job = visit?.target === path ? visit : null;
     const main = document.getElementById("main-content");
-    if (entering && !location.hash) {
-      window.scrollTo({ top: 0, behavior: "instant" });
-      const title = main?.querySelector("h1");
+    if (job && from === "/" && path.startsWith("/projects/")) workEntry = entryKey();
+
+    // The browser owns Back/Forward motion. Never replay the link animation,
+    // move focus to the title or reset scroll on a history traversal.
+    if (!job || job.restore) {
+      const saved = positions.get(entryKey());
+      // React Activity unhides retained nodes. Browsers restart CSS entrance
+      // keyframes on display changes. Settle only these one-shot effects.
+      if (saved && main && path.startsWith("/projects/")) {
+        for (const animation of main.getAnimations({ subtree: true })) {
+          if (animation instanceof CSSAnimation &&
+              ["draw-price", "grow-bar", "detail-in"].includes(animation.animationName)) {
+            animation.finish();
+          }
+        }
+      }
+      const link = path === "/" && from.startsWith("/projects/")
+        ? main?.querySelector<HTMLAnchorElement>(`#work a[href="${from}"]`) : null;
+      if (saved && saved.width === innerWidth) {
+        window.scrollTo({ top: saved.y, behavior: "instant" });
+      } else if (link) {
+        link.scrollIntoView({ block: "center", behavior: "instant" });
+      }
+      if (job?.restore) link?.focus({ preventScroll: true });
+    } else {
+      const section = path === "/" && location.hash ? document.getElementById(location.hash.slice(1)) : null;
+      if (section) section.scrollIntoView({ behavior: "instant", block: "start" });
+      else window.scrollTo({ top: 0, behavior: "instant" });
+      const title = section ?? Array.from(main?.querySelectorAll("h1") ?? []).find(el => el.getClientRects().length) ?? main;
       if (title) {
         title.tabIndex = -1;
         title.focus({ preventScroll: true });
       }
-    } else if (returning && source?.path === from) {
-      const link = Array.from(document.querySelectorAll<HTMLAnchorElement>("#work a"))
-        .find((item) => item.pathname === from);
-      if (source?.path === from && source.width === innerWidth) {
-        window.scrollTo({ top: source.y, behavior: "instant" });
-      } else {
-        (link ?? document.getElementById("work"))?.scrollIntoView({ block: "center", behavior: "instant" });
-      }
-      link?.focus({ preventScroll: true });
-      source = null;
-    } else if (returning) {
-      const section = document.getElementById(location.hash.slice(1));
-      if (section) section.scrollIntoView({ behavior: "instant", block: "start" });
-      else window.scrollTo({ top: 0, behavior: "instant" });
-      const focus = section ?? main;
-      if (focus) {
-        focus.tabIndex = -1;
-        focus.focus({ preventScroll: true });
+    }
+    if (!job) return;
+    if (job.done) job.done();
+    else {
+      visit = null;
+      if (main && !reduced()) {
+        main.animate([{ transform: path === "/" ? "translateX(-22%)" : "translateX(100%)", opacity: path === "/" ? 0.6 : 1 },
+          { transform: "translateX(0)", opacity: 1 }], { duration: DURATION.page * 1000, easing });
       }
     }
-    if (pending?.path === path) {
-      pending.done();
-    } else if ((entering || returning) && main && !reduced()) {
-      // History traversal and browsers without view transitions.
-      main.animate([{ transform: returning ? "translateX(-22%)" : "translateX(100%)", opacity: returning ? 0.6 : 1 },
-        { transform: "translateX(0)", opacity: 1 }], { duration: DURATION.page * 1000, easing });
-    }
-    if (!entering && !returning) source = null;
   }, [path]);
 
   useEffect(() => {

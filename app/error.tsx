@@ -9,8 +9,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <main
-      id="main-content"
+    <div
       className="section-inner"
       style={{
         paddingTop: "calc(var(--nav-total) + 6rem)",
@@ -36,6 +35,6 @@ export default function GlobalError({
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

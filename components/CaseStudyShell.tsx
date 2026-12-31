@@ -1,6 +1,4 @@
 import { ReportLink } from "@/components/ReportMotion";
-import { Navigation } from "@/components/Navigation";
-import { Footer } from "@/components/Footer";
 import { siteConfig, type ProjectSummary } from "@/content/portfolio";
 
 interface CaseStudyShellProps {
@@ -29,9 +27,7 @@ export function CaseStudyShell({ project, children }: CaseStudyShellProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(creativeWorkJsonLd) }}
       />
-      <Navigation />
-      <main
-        id="main-content"
+      <div
         style={{
           paddingTop: "calc(var(--nav-total) + 2.75rem)",
           paddingBottom: "6rem",
@@ -101,8 +97,7 @@ export function CaseStudyShell({ project, children }: CaseStudyShellProps) {
 
           <div className="space-y-12">{children}</div>
         </div>
-      </main>
-      <Footer />
+      </div>
     </>
   );
 }

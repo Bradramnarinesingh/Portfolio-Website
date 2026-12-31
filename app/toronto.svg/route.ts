@@ -2,8 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { computeChoroplethBins, getChoroplethColor, projectGeoJsonToSvgPaths, type RoadSafetyBundle } from "@/lib/roadSafety";
 
-export const dynamic = "force-static";
-
 // Render the same injury-count map as the report at build time. The homepage
 // doesn't need the GeoJSON or the interactive map's client bundle.
 export function GET() {

@@ -38,7 +38,12 @@ export function Navigation() {
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    const closeOnTraversal = () => setOpenForPath(null);
+    window.addEventListener("popstate", closeOnTraversal);
+    return () => {
+      window.removeEventListener("popstate", closeOnTraversal);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
 
   useEffect(() => {
