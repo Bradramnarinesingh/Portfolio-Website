@@ -1440,3 +1440,84 @@ a.tech-tag:hover {
 @media (prefers-reduced-motion: reduce) {
   .report-links a:active, .copy-view:active { transform: none; }
 }
+
+/* Shared-element card expansion across all four project cards (desktop, tablet & mobile).
+   Capture the card/header container independently so the surface morphs smoothly into the
+   case study header while surrounding content recedes and the masthead stays pinned. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-expand-card] {
+    --expand-time: 360ms;
+    overflow-anchor: none;
+    --expand-ease: cubic-bezier(.25,.8,.22,1);
+  }
+  html[data-expand-card="toronto-road-safety"] :is(.work-card[href="/projects/toronto-road-safety"], header[data-report="toronto-road-safety"]),
+  html[data-expand-card="inventory-management"] :is(.work-card[href="/projects/inventory-management"], header[data-report="inventory-management"]),
+  html[data-expand-card="news-credibility-classifier"] :is(.work-card[href="/projects/news-credibility-classifier"], header[data-report="news-credibility-classifier"]),
+  html[data-expand-card="housing-price-prediction"] :is(.work-card[href="/projects/housing-price-prediction"], header[data-report="housing-price-prediction"]) {
+    view-transition-name: report-panel;
+  }
+  html[data-expand-card="toronto-road-safety"][data-expand-title] :is(.work-card[href="/projects/toronto-road-safety"] h2, header[data-report="toronto-road-safety"] h1),
+  html[data-expand-card="inventory-management"][data-expand-title] :is(.work-card[href="/projects/inventory-management"] h2, header[data-report="inventory-management"] h1),
+  html[data-expand-card="news-credibility-classifier"][data-expand-title] :is(.work-card[href="/projects/news-credibility-classifier"] h2, header[data-report="news-credibility-classifier"] h1),
+  html[data-expand-card="housing-price-prediction"][data-expand-title] :is(.work-card[href="/projects/housing-price-prediction"] h2, header[data-report="housing-price-prediction"] h1) {
+    width: fit-content;
+    max-width: 100%;
+    view-transition-name: report-title;
+  }
+  html[data-expand-card]::view-transition-group(report-panel),
+  html[data-expand-card]::view-transition-group(report-title) {
+    animation-duration: var(--expand-time);
+    animation-timing-function: var(--expand-ease);
+    z-index: 1;
+  }
+  html[data-expand-card]::view-transition-group(report-title) { z-index: 2; }
+  html[data-expand-card]::view-transition-image-pair(report-panel) {
+    overflow: clip;
+    animation: card-expand-edge var(--expand-time) var(--expand-ease) both;
+  }
+  html[data-expand-card][data-report-slide="out"]::view-transition-image-pair(report-panel) {
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(.78,0,.75,.2);
+  }
+  html[data-expand-card]::view-transition-old(report-panel),
+  html[data-expand-card]::view-transition-new(report-panel),
+  html[data-expand-card]::view-transition-old(report-title),
+  html[data-expand-card]::view-transition-new(report-title) {
+    height: 100%;
+    object-fit: contain;
+    object-position: left center;
+    mix-blend-mode: normal;
+  }
+  html[data-expand-card]::view-transition-old(report-panel),
+  html[data-expand-card]::view-transition-new(report-panel) {
+    object-fit: cover;
+    object-position: left top;
+  }
+  html[data-expand-card]::view-transition-old(report-title) { animation: card-expand-away 110ms 35ms ease-out both; }
+  html[data-expand-card]::view-transition-new(report-title) { animation: card-expand-arrive 150ms 55ms ease-out both; }
+  html[data-expand-card]::view-transition-old(report-panel) { animation: card-expand-panel-away 165ms ease-out both; }
+  html[data-expand-card]::view-transition-new(report-panel) { animation: card-expand-panel-arrive 235ms 105ms ease-out both; }
+  html[data-expand-card][data-report-slide]::view-transition-old(root) {
+    animation: card-expand-away 150ms ease-out both;
+    z-index: auto;
+  }
+  html[data-expand-card][data-report-slide]::view-transition-new(root) {
+    animation: card-expand-arrive 240ms 120ms ease-out both;
+  }
+}
+@keyframes card-expand-edge {
+  from { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--border); }
+  to { border-radius: 0; box-shadow: inset 0 0 0 1px transparent; }
+}
+@keyframes card-expand-away { to { opacity: 0; } }
+@keyframes card-expand-arrive { from { opacity: 0; } }
+@keyframes card-expand-panel-away { to { opacity: 0; } }
+@keyframes card-expand-panel-arrive { from { opacity: 0; } }
+@media (any-pointer: fine) {
+  @keyframes card-expand-panel-away {
+    to { opacity: 0; filter: blur(3px); }
+  }
+  @keyframes card-expand-panel-arrive {
+    from { opacity: 0; filter: blur(2px); }
+  }
+}
