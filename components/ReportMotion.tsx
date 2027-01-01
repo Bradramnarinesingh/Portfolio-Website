@@ -3,22 +3,48 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
+import { allProjects, type ProjectSlug } from "@/content/portfolio";
 import { DURATION, EASE_FLUID } from "@/lib/motion";
 
-// Only Inventory participates while the desktop motion is being evaluated.
-const inventory = "/projects/inventory-management";
-function canExpand(target: string, restore: boolean) {
-  const opening = location.pathname === "/" && target === inventory;
-  if (!opening && !(restore && location.pathname === inventory)) return false;
-  if (!matchMedia("(min-width: 960px) and (any-pointer: fine), (min-width: 1200px)").matches) return false;
-  const title = document.querySelector(opening
-    ? `#work a[href="${inventory}"] h2`
-    : '[data-report="inventory-management"] h1');
-  if (!title) return false;
-  const box = title.getBoundingClientRect();
-  // Keep the slide when the heading is offscreen or wraps across lines.
-  return box.top >= 0 && box.bottom <= innerHeight &&
-    box.height < parseFloat(getComputedStyle(title).lineHeight) * 1.5;
+const projectSlugs = new Set<string>(allProjects.map((project) => project.slug));
+
+function projectSlug(pathname: string): ProjectSlug | null {
+  if (!pathname.startsWith("/projects/")) return null;
+  const slug = pathname.slice("/projects/".length);
+  return projectSlugs.has(slug) ? (slug as ProjectSlug) : null;
+}
+
+function isSingleLine(el: Element | null) {
+  if (!el) return false;
+  const box = el.getBoundingClientRect();
+  const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+  return box.height > 0 && Number.isFinite(lineHeight) && box.height < lineHeight * 1.5;
+}
+
+function resolveExpand(target: string, restore: boolean): { slug: ProjectSlug; morphTitle: boolean } | null {
+  const openSlug = location.pathname === "/" ? projectSlug(target) : null;
+  const closeSlug = restore ? projectSlug(location.pathname) : null;
+  const slug = openSlug ?? closeSlug;
+  if (!slug) return null;
+
+  const panel = document.querySelector(openSlug
+    ? `#work a.work-card[href="${target}"]`
+    : `header[data-report="${slug}"]`);
+  if (!panel) return null;
+  const box = panel.getBoundingClientRect();
+  // Keep the horizontal slide when the source card or report header is scrolled offscreen.
+  if (box.bottom <= 0 || box.top >= innerHeight) return null;
+
+  const title = panel.querySelector(openSlug ? "h2" : "h1");
+  const titleBox = title?.getBoundingClientRect();
+  const titleVisible = Boolean(titleBox && titleBox.top >= 0 && titleBox.bottom <= innerHeight);
+  // Morph the heading separately only when both endpoints stay single-line so wrapped
+  // multi-line headings never crossfade between mismatched line counts.
+  const desktopWide = matchMedia("(min-width: 1024px)").matches;
+  const singleLineDestination = slug !== "housing-price-prediction" || innerWidth >= 1200;
+  const morphTitle = desktopWide && singleLineDestination && titleVisible && isSingleLine(title);
+
+  return { slug, morphTitle };
 }
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -38,6 +64,19 @@ function remember(key: string) {
   if (positions.size > 40) positions.delete(positions.keys().next().value!);
 }
 
+const workEntries = new Set<string>();
+function rememberWorkEntry(key: string) {
+  workEntries.delete(key);
+  workEntries.add(key);
+  if (workEntries.size > 40) workEntries.delete(workEntries.values().next().value!);
+}
+
+function clearTransitionState(root = document.documentElement) {
+  delete root.dataset.reportSlide;
+  delete root.dataset.expandCard;
+  delete root.dataset.expandTitle;
+}
+
 type Visit = {
   target: string;
   restore: boolean;
@@ -45,7 +84,6 @@ type Visit = {
   transition?: ViewTransition;
 };
 let visit: Visit | null = null;
-let workEntry: string | null = null;
 
 export function ReportLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
   const router = useRouter();
@@ -56,12 +94,11 @@ export function ReportLink({ href, ...props }: Omit<ComponentProps<typeof Link>,
     if (visit) {
       if (visit.target !== location.pathname) return;
       visit.transition?.skipTransition();
-      delete document.documentElement.dataset.reportSlide;
-      delete document.documentElement.dataset.expandCard;
+      clearTransitionState();
     }
     const key = entryKey();
     remember(key);
-    const restore = href === "/#work" && workEntry === key;
+    const restore = href === "/#work" && workEntries.has(key);
     const job: Visit = { target, restore };
     visit = job;
     const go = () => {
@@ -72,8 +109,11 @@ export function ReportLink({ href, ...props }: Omit<ComponentProps<typeof Link>,
     if (!document.startViewTransition || reduced()) return go();
 
     const root = document.documentElement;
-    const expand = canExpand(target, restore);
-    if (expand) root.dataset.expandCard = "inventory";
+    const expand = resolveExpand(target, restore);
+    if (expand) {
+      root.dataset.expandCard = expand.slug;
+      if (expand.morphTitle) root.dataset.expandTitle = "true";
+    }
     root.dataset.reportSlide = target === "/" ? "out" : "in";
     const committed = new Promise<void>((resolve) => { job.done = resolve; });
     let timer: number | undefined;
@@ -92,8 +132,7 @@ export function ReportLink({ href, ...props }: Omit<ComponentProps<typeof Link>,
       window.removeEventListener("resize", interrupt);
       if (visit === job) {
         visit = null;
-        delete root.dataset.reportSlide;
-        delete root.dataset.expandCard;
+        clearTransitionState(root);
       }
     };
     job.transition.finished.then(cleanup, cleanup);
@@ -115,8 +154,7 @@ export function ReportMotion() {
       visit?.transition?.skipTransition();
       visit?.done?.();
       visit = null;
-      delete document.documentElement.dataset.reportSlide;
-      delete document.documentElement.dataset.expandCard;
+      clearTransitionState();
     };
     window.addEventListener("popstate", traverse, true);
     return () => window.removeEventListener("popstate", traverse, true);
@@ -129,7 +167,7 @@ export function ReportMotion() {
     if (from === path) return;
     const job = visit?.target === path ? visit : null;
     const main = document.getElementById("main-content");
-    if (job && from === "/" && path.startsWith("/projects/")) workEntry = entryKey();
+    if (job && from === "/" && projectSlug(path)) rememberWorkEntry(entryKey());
 
     // The browser owns Back/Forward motion. Never replay the link animation,
     // move focus to the title or reset scroll on a history traversal.

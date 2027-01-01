@@ -84,19 +84,25 @@ async function run() {
     await mkdir("playwright-report/screenshots", { recursive: true });
 
     try {
-      // Compare the existing slide and the Inventory morph on the same route,
-      // runner and build. Suppress only the prototype attribute for the control.
-      for (const width of [1440, 390, 768, 884, 1280]) {
+      // Compare slide control vs reversible card expansion across all four project cards
+      // and representative desktop, tablet/foldable, and mobile viewports.
+      const projectPaths = [
+        "/projects/toronto-road-safety",
+        "/projects/inventory-management",
+        "/projects/news-credibility-classifier",
+        "/projects/housing-price-prediction",
+      ];
+      for (const width of [1440, 1280, 884, 768, 390]) {
         const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width !== 1440 });
         await page.goto(BASE_URL + "/#work", { waitUntil: "networkidle" });
-        const card = page.locator('#work a[href="/projects/inventory-management"]');
-        await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
         await page.waitForTimeout(700);
-        await card.evaluate(el => el.addEventListener("click", () => { window.departureY = scrollY; }));
         await page.evaluate(() => {
           const start = document.startViewTransition.bind(document);
           document.startViewTransition = update => {
-            if (window.control) delete document.documentElement.dataset.expandCard;
+            if (window.control) {
+              delete document.documentElement.dataset.expandCard;
+              delete document.documentElement.dataset.expandTitle;
+            }
             const begin = performance.now();
             const transition = start(update);
             window.sample = transition.ready.then(async () => {
@@ -109,26 +115,58 @@ async function run() {
               await transition.finished;
               running = false;
               return { readyMs: Math.round(ready - begin), elapsedMs: Math.round(performance.now() - begin),
-                frames: frames.length, expand: names.includes("inventory-edge"),
+                frames: frames.length, expand: names.includes("card-expand-edge"),
                 slide: names.includes("report-in") || names.includes("report-out") };
             });
             return transition;
           };
         });
-        for (const control of width === 1440 ? [true, false, false, true] : [false]) {
-          await page.evaluate(value => { window.control = value; }, control);
-          for (const link of [card, page.locator('main a[href="/#work"]')]) {
-            await page.evaluate(() => { window.sample = null; });
-            await link.click();
-            await page.waitForFunction(() => window.sample !== null);
-            const result = await page.evaluate(() => window.sample);
-            console.log("Inventory motion", JSON.stringify({ width, control, ...result }));
-            const expand = !control && width >= 1200;
-            assert.equal(result.expand, expand);
-            assert.equal(result.slide, !expand);
+
+        // On 1440 and 390 verify all 4 project cards; on intermediate widths verify Inventory + Housing
+        const targets = width === 1440 || width === 390
+          ? projectPaths
+          : ["/projects/inventory-management", "/projects/housing-price-prediction"];
+        for (const projectPath of targets) {
+          const card = page.locator(`#work a.work-card[href="${projectPath}"]`);
+          await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+          await page.waitForTimeout(120);
+          await card.evaluate(el => el.addEventListener("click", () => { window.departureY = scrollY; }));
+          const runs = (width === 1440 || width === 390) && projectPath === "/projects/inventory-management"
+            ? [true, false, false, true]
+            : [false];
+          for (const control of runs) {
+            await page.evaluate(value => { window.control = value; }, control);
+            for (const link of [card, page.locator('main a[href="/#work"]:visible')]) {
+              await page.evaluate(() => { window.sample = null; });
+              await link.click();
+              await page.waitForFunction(() => window.sample !== null);
+              const result = await page.evaluate(() => window.sample);
+              console.log("Card motion", JSON.stringify({ width, projectPath, control, ...result }));
+              assert.equal(result.expand, !control, `${width} ${projectPath} control=${control}`);
+              assert.equal(result.slide, control, `${width} ${projectPath} control=${control}`);
+            }
+            const [before, after] = await page.evaluate(() => [window.departureY, scrollY]);
+            assert.ok(Math.abs(after - before) <= 1, `width ${width} ${projectPath}: ${before} -> ${after}`);
           }
-          const [before, after] = await page.evaluate(() => [window.departureY, scrollY]);
-          assert.ok(Math.abs(after - before) <= 1, `width ${width}: ${before} -> ${after}`);
+        }
+
+        // Verify /resume keeps the horizontal slide (never card expansion), and project links
+        // from /resume also use the horizontal slide rather than a mismatched card morph.
+        if (width === 1440) {
+          await page.evaluate(() => { window.control = false; window.sample = null; });
+          await page.locator('.nav-resume[href="/resume"]').click();
+          await page.waitForFunction(() => window.sample !== null);
+          const resumeResult = await page.evaluate(() => window.sample);
+          console.log("Resume motion", JSON.stringify({ width, ...resumeResult }));
+          assert.equal(resumeResult.expand, false, "/resume should not card-morph");
+          assert.equal(resumeResult.slide, true, "/resume should use horizontal slide");
+
+          await page.evaluate(() => { window.sample = null; });
+          await page.locator('.print-sheet a[href="/projects/inventory-management"]').click();
+          await page.waitForFunction(() => window.sample !== null);
+          const fromResumeResult = await page.evaluate(() => window.sample);
+          assert.equal(fromResumeResult.expand, false, "Project link from /resume should not card-morph");
+          assert.equal(fromResumeResult.slide, true, "Project link from /resume should use horizontal slide");
         }
         await page.close();
       }
@@ -364,7 +402,7 @@ async function run() {
         const reportY = await page.evaluate(async () => {
           window.scrollTo({ top: 610, behavior: "instant" });
           document.addEventListener("animationstart", e => {
-            if (/^(report|work)-/.test(e.animationName)) document.body.dataset.duplicateSlide = "yes";
+            if (/^(report|work|card-expand)-/.test(e.animationName)) document.body.dataset.duplicateSlide = "yes";
           });
           await new Promise(requestAnimationFrame);
           return scrollY;

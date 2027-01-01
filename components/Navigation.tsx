@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { ReportLink as Link } from "@/components/ReportMotion";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { siteConfig } from "@/content/portfolio";
-import { DURATION, EASE_FLUID, FLUID_LAYOUT_TRANSITION } from "@/lib/motion";
+import { DURATION, EASE_FLUID } from "@/lib/motion";
 import {
   requestSectionHighlight,
   type HomeSectionId,
@@ -145,68 +145,59 @@ export function Navigation() {
         {/* Desktop-only scroll blur layer; hidden on mobile so no dark bar sits behind Safari chrome */}
         <div className="site-header__blur" aria-hidden="true" />
 
-        <LayoutGroup id="site-nav-layout">
-          <div className="site-header__inner section-inner">
-            <motion.div layout="position" initial={false} transition={FLUID_LAYOUT_TRANSITION}>
+        <div className="site-header__inner section-inner">
+          <Link
+            href={brandHref}
+            className="nav-brand"
+            onClick={close}
+            aria-label={`${siteConfig.name} — Home`}
+          >
+            Brad.
+          </Link>
+
+          {/* Desktop links */}
+          <nav
+            className="nav-desktop"
+            aria-label="Primary navigation"
+          >
+            {NAV_LINKS.map(({ label, href, sectionId }) => (
               <Link
-                href={brandHref}
-                className="nav-brand"
-                onClick={close}
-                aria-label={`${siteConfig.name} — Home`}
+                key={label}
+                href={href}
+                aria-current={active === sectionId ? "location" : undefined}
+                className="nav-desktop__link"
+                onClick={(e) => handleSectionClick(e, sectionId)}
               >
-                Brad.
+                {label}
               </Link>
-            </motion.div>
+            ))}
+          </nav>
 
-            {/* Desktop links */}
-            <motion.nav
-              layout="position"
-              initial={false}
-              transition={FLUID_LAYOUT_TRANSITION}
-              className="nav-desktop"
-              aria-label="Primary navigation"
-            >
-              {NAV_LINKS.map(({ label, href, sectionId }) => (
-                <Link
-                  key={label}
-                  href={href}
-                  aria-current={active === sectionId ? "location" : undefined}
-                  className="nav-desktop__link"
-                  onClick={(e) => handleSectionClick(e, sectionId)}
-                >
-                  {label}
-                </Link>
-              ))}
-            </motion.nav>
+          {/* Understated résumé action */}
+          <Link
+            href={siteConfig.links.resumePage}
+            aria-current={pathname === "/resume" ? "page" : undefined}
+            className="btn-ghost btn--sm nav-resume"
+          >
+            Résumé <span aria-hidden="true" style={{ fontSize: "0.75rem", opacity: 0.65 }}>↗</span>
+          </Link>
 
-            {/* Understated résumé action */}
-            <motion.div layout="position" initial={false} transition={FLUID_LAYOUT_TRANSITION}>
-              <Link
-                href={siteConfig.links.resumePage}
-                aria-current={pathname === "/resume" ? "page" : undefined}
-                className="btn-ghost btn--sm nav-resume"
-              >
-                Résumé <span aria-hidden="true" style={{ fontSize: "0.75rem", opacity: 0.65 }}>↗</span>
-              </Link>
-            </motion.div>
-
-            {/* Animated 3-bar hamburger toggle */}
-            <button
-              type="button"
-              className="nav-toggle"
-              onClick={toggle}
-              aria-label={open ? "Close navigation menu" : "Open navigation menu"}
-              aria-expanded={open}
-              aria-controls={open ? "mobile-nav-drawer" : undefined}
-            >
-              <span className="nav-toggle__bars" data-open={String(open)} aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </span>
-            </button>
-          </div>
-        </LayoutGroup>
+          {/* Animated 3-bar hamburger toggle */}
+          <button
+            type="button"
+            className="nav-toggle"
+            onClick={toggle}
+            aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={open}
+            aria-controls={open ? "mobile-nav-drawer" : undefined}
+          >
+            <span className="nav-toggle__bars" data-open={String(open)} aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </button>
+        </div>
       </header>
 
       {/* Conditionally mounted fullscreen mobile overlay so closed fixed layers
