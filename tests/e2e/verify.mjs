@@ -111,6 +111,8 @@ async function run() {
             window.sample = transition.ready.then(async () => {
               const ready = performance.now();
               const names = document.getAnimations().map(a => a.animationName);
+              // Toolbar-style resize at unchanged width must not truncate the morph.
+              if (innerWidth < 768) window.dispatchEvent(new Event("resize"));
               const frames = [];
               let running = true;
               const tick = t => { if (running) { frames.push(t); requestAnimationFrame(tick); } };
@@ -147,6 +149,8 @@ async function run() {
               console.log("Card motion", JSON.stringify({ width, projectPath, control, ...result }));
               assert.equal(result.expand, !control, `${width} ${projectPath} control=${control}`);
               assert.equal(result.slide, control, `${width} ${projectPath} control=${control}`);
+              if (width < 768) assert.ok(result.elapsedMs - result.readyMs >= 395,
+                `Mobile transition cut short at ${result.elapsedMs - result.readyMs}ms`);
             }
             const [before, after] = await page.evaluate(() => [window.departureY, scrollY]);
             assert.ok(Math.abs(after - before) <= 1, `width ${width} ${projectPath}: ${before} -> ${after}`);

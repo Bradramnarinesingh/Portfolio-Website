@@ -11,6 +11,7 @@ export const EASE_SWEEP: [number, number, number, number] = [0.4, 0, 0.2, 1];
 
 export const DURATION = {
   page: 0.36,
+  pageTouch: 0.44,
   expand: 0.32,
   collapse: 0.24,
   micro: 0.16,      // 120–180ms hover, press & micro-interactions
