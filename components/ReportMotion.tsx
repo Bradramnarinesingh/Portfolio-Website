@@ -49,6 +49,7 @@ function resolveExpand(target: string, restore: boolean): { slug: ProjectSlug; m
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const easing = `cubic-bezier(${EASE_FLUID.join(",")})`;
+const touchTransition = () => matchMedia("(max-width: 767px), (any-pointer: coarse)").matches;
 // Positions belong to history entries, even when several entries share a URL.
 // The Navigation API is optional on older WebKit.
 function entryKey() {
@@ -123,8 +124,13 @@ export function ReportLink({ href, ...props }: Omit<ComponentProps<typeof Link>,
       go();
       return committed;
     });
-    const interrupt = () => job.transition?.skipTransition();
-    if (expand) window.addEventListener("resize", interrupt, { once: true });
+    // Safari toolbar movement changes viewport height during a swipe or scroll.
+    // Only a real width/layout change invalidates the shared-element geometry.
+    const startWidth = innerWidth;
+    const interrupt = () => {
+      if (Math.abs(innerWidth - startWidth) > 1) job.transition?.skipTransition();
+    };
+    if (expand) window.addEventListener("resize", interrupt);
     // A native traversal can interrupt a pending snapshot before it is ready.
     void job.transition.ready.catch(() => {});
     const cleanup = () => {
@@ -220,7 +226,8 @@ export function ReportMotion() {
       visit = null;
       if (main && !reduced()) {
         main.animate([{ transform: path === "/" ? "translateX(-22%)" : "translateX(100%)", opacity: path === "/" ? 0.6 : 1 },
-          { transform: "translateX(0)", opacity: 1 }], { duration: DURATION.page * 1000, easing });
+          { transform: "translateX(0)", opacity: 1 }], { duration: (touchTransition() ? DURATION.pageTouch : DURATION.page) * 1000,
+            easing: touchTransition() ? "cubic-bezier(.25,.55,.35,1)" : easing });
       }
     }
   }, [path]);

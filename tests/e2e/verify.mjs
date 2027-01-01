@@ -80,7 +80,10 @@ async function run() {
     assert.equal(notFoundRes.status, 404);
 
     // 2. Launch browser and verify routes, console cleanliness, interactions, resize, and viewports
-    const browser = await chromium.launch({ headless: true });
+    const browser = await chromium.launch({
+      headless: true,
+      ...(process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {}),
+    });
     await mkdir("playwright-report/screenshots", { recursive: true });
 
     try {
@@ -108,6 +111,8 @@ async function run() {
             window.sample = transition.ready.then(async () => {
               const ready = performance.now();
               const names = document.getAnimations().map(a => a.animationName);
+              // Toolbar-style resize at unchanged width must not truncate the morph.
+              if (innerWidth < 768) window.dispatchEvent(new Event("resize"));
               const frames = [];
               let running = true;
               const tick = t => { if (running) { frames.push(t); requestAnimationFrame(tick); } };
@@ -144,6 +149,8 @@ async function run() {
               console.log("Card motion", JSON.stringify({ width, projectPath, control, ...result }));
               assert.equal(result.expand, !control, `${width} ${projectPath} control=${control}`);
               assert.equal(result.slide, control, `${width} ${projectPath} control=${control}`);
+              if (width < 768) assert.ok(result.elapsedMs - result.readyMs >= 395,
+                `Mobile transition cut short at ${result.elapsedMs - result.readyMs}ms`);
             }
             const [before, after] = await page.evaluate(() => [window.departureY, scrollY]);
             assert.ok(Math.abs(after - before) <= 1, `width ${width} ${projectPath}: ${before} -> ${after}`);
@@ -380,6 +387,75 @@ async function run() {
       await mobilePage.waitForFunction(() => !document.documentElement.dataset.reportSlide);
       assert.ok(await mobilePage.locator(".work-card").first().evaluate(el => el === document.activeElement));
       await mobileCtx.close();
+      // The same two project actions dock after the header scrolls away, remain
+      // focusable, and never compete with the mobile menu or scroll-to-top control.
+      const projectSources = [
+        ["toronto-road-safety", "https://github.com/Bradramnarinesingh/toronto-road-safety-analytics", "Repository"],
+        ["inventory-management", "https://github.com/Bradramnarinesingh/Portfolio-Website/blob/master/components/inventory/InventorySandbox.tsx", "Demo source"],
+        ["news-credibility-classifier", "https://github.com/Bradramnarinesingh/fake-news-detector", "Repository"],
+        ["housing-price-prediction", "https://github.com/Bradramnarinesingh/House-Prices-Prediction", "Repository"],
+      ];
+      for (const width of [320, 768, 1440]) {
+        const page = await browser.newPage({
+          viewport: { width, height: 844 }, hasTouch: width < 1024, reducedMotion: "reduce",
+        });
+        for (const [slug, source, label] of projectSources) {
+          await page.goto(BASE_URL + "/projects/" + slug, { waitUntil: "networkidle" });
+          const actions = page.getByRole("navigation", { name: "Project actions" });
+          const back = actions.getByRole("link", { name: "Selected Work", exact: true });
+          const repository = actions.getByRole("link", { name: label, exact: true });
+          await actions.locator("a").first().waitFor({ state: "visible" });
+          assert.equal(await actions.getAttribute("data-docked"), "false");
+          assert.equal(await repository.getAttribute("href"), source);
+          assert.equal(await repository.getAttribute("target"), "_blank");
+          const inlineBack = await back.elementHandle();
+          await page.evaluate(() => window.scrollTo({ top: 1100, behavior: "instant" }));
+          await page.waitForFunction(() => document.documentElement.dataset.caseStudyDock === "true");
+          assert.equal(await actions.getAttribute("data-docked"), "true");
+          assert.ok(await back.evaluate((el, original) => el === original, inlineBack));
+          const geometry = await actions.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            const topButton = document.querySelector(".scroll-top-btn")?.getBoundingClientRect();
+            return {
+              position: getComputedStyle(el).position,
+              inViewport: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight,
+              overlap: topButton && box.left < topButton.right && box.right > topButton.left &&
+                box.top < topButton.bottom && box.bottom > topButton.top,
+              minHeight: Math.min(...Array.from(el.querySelectorAll("a"), a => a.getBoundingClientRect().height)),
+            };
+          });
+          assert.equal(geometry.position, "fixed");
+          assert.ok(geometry.inViewport, width + "px " + slug + " dock outside viewport");
+          assert.ok(!geometry.overlap, width + "px " + slug + " overlaps scroll-to-top");
+          assert.ok(geometry.minHeight >= 44, "Project actions must have accessible touch targets");
+          await repository.focus();
+          assert.ok(await repository.evaluate(el => el === document.activeElement));
+
+          if (width === 320 && slug === "toronto-road-safety") {
+            await page.getByRole("button", { name: "Open navigation menu" }).click();
+            await actions.waitFor({ state: "hidden" });
+            await page.keyboard.press("Escape");
+            await page.locator("#mobile-nav-drawer").waitFor({ state: "detached" });
+            await actions.waitFor({ state: "visible" });
+            await page.screenshot({ path: "playwright-report/screenshots/project_dock_320.png" });
+          } else if (slug === "toronto-road-safety") {
+            await page.screenshot({ path: `playwright-report/screenshots/project_dock_${width}.png` });
+          }
+          await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+          await page.waitForFunction(() => !document.documentElement.dataset.caseStudyDock);
+          assert.equal(await actions.getAttribute("data-docked"), "false");
+          if (slug === "housing-price-prediction") {
+            await page.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" }));
+            await page.waitForFunction(() => document.documentElement.dataset.caseStudyDock === "true");
+            await back.press("Enter");
+            await page.waitForURL(BASE_URL + "/#work");
+            await page.waitForFunction(() => !document.documentElement.dataset.caseStudyDock);
+            await actions.waitFor({ state: "hidden" });
+          }
+        }
+        await page.close();
+      }
+
       // A browser traversal should restore the actual page, including controls,
       // without running a second slide over the browser's own gesture.
       for (const width of [390, 1440]) {

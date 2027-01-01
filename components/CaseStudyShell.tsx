@@ -1,5 +1,5 @@
 import { ReportContents } from "@/components/ReportTools";
-import { ReportLink } from "@/components/ReportMotion";
+import { CaseStudyActions } from "@/components/CaseStudyActions";
 import { siteConfig, type ProjectSummary } from "@/content/portfolio";
 
 interface CaseStudyShellProps {
@@ -35,30 +35,10 @@ export function CaseStudyShell({ project, children }: CaseStudyShellProps) {
         }}
       >
         <div className="section-inner">
-          <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-            <ReportLink
-              href="/#work"
-              className="link-arrow"
-              style={{
-                fontFamily: "var(--font-geist-mono), monospace",
-                fontSize: "0.75rem",
-                letterSpacing: "0.04em",
-              }}
-            >
-              <span aria-hidden="true">←</span> Selected Work
-            </ReportLink>
-
-            {project.githubUrl && (
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-ghost btn--sm"
-              >
-                {project.slug === "inventory-management" ? "Demo source" : "Repository"} <span aria-hidden="true">↗</span>
-              </a>
-            )}
-          </div>
+          <CaseStudyActions
+            githubUrl={project.githubUrl}
+            repositoryLabel={project.slug === "inventory-management" ? "Demo source" : "Repository"}
+          />
 
           <header data-report={project.slug} className="pb-6">
             <h1
